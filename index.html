@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#161A16"><title>КОРДОН-9: Тихая полоса</title>
+<script src="telegram.js"></script>
+<script async src="https://telegram.org/js/telegram-web-app.js" onload="K9.init()"></script>
+<style>
+@font-face{font-family:K9;src:url(assets/k9.woff) format("woff");font-weight:700;font-display:swap}
+:root{--ink:#d6d2c4;--line:#7e7454;--gold:#e09132;--hi:#f3aa43;--base:#161a16;--type:K9,Impact,sans-serif;--mono:'Courier New',monospace;--t:max(12px,env(safe-area-inset-top),var(--tg-top,0px));--l:max(16px,env(safe-area-inset-left),var(--tg-left,0px));--r:max(16px,env(safe-area-inset-right),var(--tg-right,0px));--b:max(11px,env(safe-area-inset-bottom),var(--tg-bottom,0px))}
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body,html{width:100%;height:100%;height:100dvh;margin:0;overflow:hidden;background:#151916;color:var(--ink);font:14px Arial,sans-serif;overscroll-behavior:none}
+[hidden]{display:none!important}button{color:inherit;cursor:pointer;background:#20251ee8;border:1px solid #7e745499;font:700 15px var(--type);letter-spacing:.045em;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:8px 15px;text-transform:uppercase;transition:background .12s}
+button:active,button.on{color:var(--hi);background:#47361cdb}button:disabled{opacity:.55;cursor:default}
+@media(hover:hover){button:hover:enabled{color:#fff3d4;border-color:#ffc067;background:#52432d}}
+button:focus-visible{outline:2px solid #ffbd5b;outline-offset:3px}
+svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.full,#view,#vignette,#grain,#fade,#wound,#visor{position:absolute;inset:0;width:100%;height:100%}
+#view{display:block;outline:none}
+#grain,#vignette,#fade,#wound,#visor{pointer-events:none}
+#vignette{background:radial-gradient(ellipse at 50% 45%,transparent 42%,#100e0b36 87%,#06080595)}
+#grain{opacity:.054;z-index:7}
+#fade{background:#090c09;opacity:0;z-index:9;transition:opacity .28s}
+#wound{box-shadow:inset 0 0 12vmin 4vmin #be311e;opacity:0;transition:opacity .25s}
+#visor{background:radial-gradient(circle,transparent 0 34vh,#050604cd 34.2vh,#131712 34.8vh,#000c 35.6vh);display:none}
+#home{background:linear-gradient(90deg,rgba(8,12,10,.96) 0%,rgba(13,17,14,.8) 29%,transparent 61%),linear-gradient(0deg,#070b08b8,transparent 26%,transparent 76%,#10140f75);padding:var(--t) var(--r) var(--b) var(--l);display:flex;flex-direction:column;justify-content:center}
+#home:before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#070b060f 0 1px,transparent 1px 4px)}
+.headline{margin-left:5.2vw;position:relative;width:max-content;padding-bottom:1vh}
+.brand{font:700 clamp(9px,1.35vmin,14px) var(--mono);letter-spacing:.22em;display:flex;gap:11px;align-items:center;text-transform:uppercase;color:#d4cbae}
+.brand svg{height:clamp(23px,4vmin,42px);width:auto;color:var(--gold)}
+h1{font:700 min(17.5vh,11.8vw)/1.13 var(--type);margin:2.1vh 0 0;letter-spacing:-.042em;color:#e5e1cf;filter:drop-shadow(0 3px 4px #0005);white-space:nowrap;position:relative}
+h1 b{color:var(--gold);font-weight:700}
+.sub{font:700 min(4.5vh,3vw)/1.2 var(--type);letter-spacing:.42em;color:#d9ceaf;margin:1.8vh 0 0 .45vw;display:flex;align-items:center;gap:14px}
+.sub:before{content:'';width:1.95em;height:3px;background:var(--gold)}
+.menu{display:grid;grid-template-columns:1fr 1fr;width:clamp(292px,min(42vw,66vh),430px);gap:8px;margin-top:6.5vh}
+.menu button{padding:5px 8px;white-space:nowrap;font-size:clamp(13px,2.1vh,18px);height:clamp(42px,6.6vh,60px);background:#171c17c9;min-height:0}
+.menu button svg{height:1.2em;width:1.2em}
+.primary,.menu .primary{background:linear-gradient(100deg,#efaa48,#d7872b);color:#171a13;border:1px solid #ffc16c98;justify-content:space-between;font:700 clamp(17px,2.9vh,24px) var(--type);padding:0 20px;min-height:48px;letter-spacing:.065em;grid-column:span 2;position:relative;overflow:hidden}
+.menu .primary{height:clamp(51px,8.6vh,76px)}
+button.primary:hover:enabled{background:#ffc067;color:#161a15}
+.primary:before,.tape:before{content:'';position:absolute;top:0;bottom:0;right:3.1em;width:2em;background:repeating-linear-gradient(-60deg,#20180920 0px 4px,transparent 4px 8px);transform:skewX(-11deg)}
+.tape{position:relative;overflow:hidden}
+#status{position:absolute;bottom:calc(var(--b) + 2.2vh);left:calc(var(--l) + 5.2vw);right:calc(var(--r) + 3vw);display:flex;gap:12px;align-items:center;font:700 clamp(9px,1.48vh,13px) var(--mono);letter-spacing:.12em;color:#b9bca8}
+#status i{width:7px;height:7px;background:#a6b981;box-shadow:0 0 8px #c0e78a88}
+#status span:last-child{margin-left:auto;display:flex;align-items:center;gap:9px}
+#status svg{color:#e69e46;width:16px}
+.actions{position:absolute;right:calc(var(--r) + 2vw);top:calc(var(--t) + 1vh);display:flex;gap:8px}
+.actions button,.small{min-height:42px;width:44px;padding:0;background:#111611b8}
+#load{position:absolute;width:0;bottom:0;left:0;height:3px;background:var(--gold);transition:width .15s}
+#hud{pointer-events:none;font:700 12px var(--mono);text-shadow:0 1px 3px #000}
+#hud button,#hud .touch,#hud #move,#hud #look{pointer-events:auto}
+#look,#move{position:absolute;top:0;bottom:0;width:50%}#look{right:0}#move{left:0}
+#radar{position:absolute;top:var(--t);left:var(--l);width:clamp(88px,19vh,138px);aspect-ratio:1;border-radius:50%;box-shadow:0 0 16px #0a110c88;pointer-events:auto}
+#task{position:absolute;top:var(--t);left:calc(var(--l) + clamp(88px,19vh,138px) + 12px);max-width:45vw;color:#eee9d9;padding:5px 25px 6px 9px;border-left:2px solid var(--gold);background:linear-gradient(90deg,#101510db 30%,#101510ad 84%,transparent)}
+#task strong{color:#ffb951;font:700 clamp(13px,2.5vh,18px) var(--type);letter-spacing:.07em;text-transform:uppercase}
+#objective{font:13px Arial,sans-serif;margin-top:3px}
+#info{position:absolute;top:var(--t);right:var(--r);display:flex;gap:6px;align-items:center}
+#fps{background:#0b100db0;padding:5px;color:#dbe5b9;font-size:11px}
+#pause{width:52px;min-height:52px}#stats{position:absolute;left:var(--l);bottom:var(--b);background:linear-gradient(90deg,#0f130eed,#12160fc7 80%,transparent);padding:6px 20px 6px 9px;width:clamp(160px,24vw,240px);border-left:2px solid var(--line)}
+.row{display:flex;align-items:center;gap:7px}.row+.row{margin-top:4px}
+.row svg,#danger svg{width:16px;height:16px}
+.bar{position:relative;height:7px;background:#34372d;width:100%;overflow:hidden}
+.bar i,.bar b{position:absolute;inset:0;transform-origin:left;background:#cfc9a9}
+.bar b{background:#b44932;transition:transform .65s ease-out .13s}
+.bar i{transition:transform .08s}
+.bar:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 2px),#151813a6 calc(10% - 2px),#151813 10%)}
+#sta{background:#a7ad6c}#health{width:30px;text-align:right}#armor{color:#b6bbab;width:30px;text-align:right}
+#danger{position:absolute;left:var(--l);bottom:calc(var(--b) + 55px);display:flex;align-items:center;gap:6px;padding:3px 6px;color:#f5bc63;background:#0d140fb3}
+#ret{position:absolute;top:50%;left:50%;width:4px;height:4px;transform:translate(-50%,-50%);border-radius:50%;background:#faf4d9;filter:drop-shadow(0 0 2px #0b0c09)}
+#ret:before,#ret:after{content:'';position:absolute;left:-12px;top:1px;width:28px;height:2px;background:linear-gradient(to right,#fffae8 0 23%,transparent 23% 77%,#fffae8 77%)}
+#ret:after{transform:rotate(90deg)}
+#ret.hit{transform:translate(-50%,-50%) rotate(45deg) scale(1.35);background:var(--hi)}
+#notice,#event,#prompt,#speech{position:absolute;text-align:center;left:50%;transform:translateX(-50%);padding:5px 10px;background:#0f140ecf;white-space:pre-line;max-width:48vw;width:max-content;line-height:1.3}
+#notice{top:calc(var(--t) + 57px);color:#f6cb84}
+#event{top:27%;background:#59180dd9;border:1px solid #f47e45;color:#ffe4c5}
+#prompt{bottom:30%;min-height:52px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);font:700 15px var(--type);color:#ffbc5d;pointer-events:auto;cursor:pointer}
+#speech{bottom:calc(var(--b) + 50px);max-width:min(38vw,calc(100vw - 460px));font:13px/1.26 Arial,sans-serif}
+#ammo{position:absolute;right:var(--r);bottom:var(--b);min-width:132px;max-width:155px;height:53px;padding:2px 9px;color:var(--ink);background:#10150edb;border-right:3px solid var(--gold);gap:9px;min-height:52px}
+#ammo b{color:#f1e4c4;font-size:23px}
+#ammo span{font-size:13px;white-space:nowrap;color:#cea96a}#reserve{font:13px var(--mono)}
+#pad{display:none}body.mobile #pad{display:block}
+#pad button,.useItem{width:clamp(54px,11vh,71px);height:clamp(54px,11vh,71px);border-radius:50%;padding:0;position:absolute;border:1px solid #cdc59e94;background:#161c16a6;box-shadow:inset 0 0 0 3px #171a1375,0 1px 6px #0003;color:#f4efda}
+#pad button:active,#pad button.on,.useItem:active{border-color:var(--hi);color:var(--hi);background:#3c321dc9}
+#pad button svg{width:51%;height:51%}
+#pad{--s:clamp(54px,11vh,71px);--u:calc(var(--s) + 8px)}
+#pad #fire{width:calc(1.45 * var(--s));height:calc(1.45 * var(--s));right:calc(var(--r) + var(--u) + 6px);bottom:calc(var(--b) + 68px + var(--u)*.67);border:2px solid #e8a13f;background:#613514a6;color:#ffbc60}
+#aim{right:var(--r);bottom:calc(var(--b) + 67px + var(--u)*1.24)}
+#reload{right:var(--r);bottom:calc(var(--b) + 67px + var(--u)*.2)}
+#bolt{right:calc(var(--r) + var(--u)*2.65);bottom:calc(var(--b) + 66px)}
+#scan{right:calc(var(--r) + var(--u)*2.76);bottom:var(--b)}
+#act{right:calc(var(--r) + var(--u)*1.3);bottom:calc(var(--b) + 66px + var(--u)*2.12)}
+#pad #jump{right:calc(var(--r) + var(--u)*2.64);bottom:calc(var(--b) + 66px + var(--u)*1.1)}
+#stick{width:112px;height:112px;border-radius:50%;position:absolute;background:#20282044;border:1px solid #d6cca766;bottom:calc(var(--b) + 84px);left:calc(var(--l) + 35px);pointer-events:none}
+#knob{position:absolute;top:32px;left:32px;border-radius:50%;width:46px;height:46px;border:1px solid #d5ccaaba;background:#bbb6913d}
+#gear{position:absolute;left:calc(var(--l) + clamp(160px,24vw,240px) + 5px);bottom:var(--b);display:flex;gap:5px}
+#gear button{position:relative;width:52px;height:52px;font:700 11px var(--mono);border-radius:8px}
+#gear button span{position:absolute;bottom:3px;right:5px}
+#med svg{color:#e8845a}
+#panel{display:grid;place-items:center;z-index:5;background:#090e0bc4;padding:var(--t) var(--r) var(--b) var(--l)}
+#book{width:min(770px,100%);height:min(555px,100%);max-height:calc(100dvh - var(--t) - var(--b));background:linear-gradient(110deg,#262a21,#161a16 66%);box-shadow:0 18px 70px #000b,inset 0 0 0 3px #121610;border:1px solid var(--line);display:flex;flex-direction:column;padding:clamp(11px,2.3vh,20px)}
+#book header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:8px;border-bottom:1px solid #766e50}
+#book h2{color:#ecdab5;font:700 clamp(20px,4vh,30px) var(--type);margin:0;text-transform:uppercase;letter-spacing:.05em}
+#money{margin-left:auto;color:var(--hi);font:700 16px var(--mono)}
+#body{overflow:auto;scrollbar-color:#776c48 #171b14;flex:1;padding:12px 3px 8px;line-height:1.45;font-size:clamp(14px,2.2vh,17px)}
+#body,#body *{touch-action:pan-y}
+#body h3{margin:0 0 5px;font:700 19px var(--type);color:var(--hi);text-transform:uppercase;letter-spacing:.055em}
+#body p{margin:0 0 12px}
+#body b{color:#ead299}
+#body button{margin-bottom:5px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}.grid button{justify-content:space-between;text-align:left}
+#tabs{display:flex;gap:5px;margin-top:6px}#tabs button{flex:1;padding:4px 6px;min-height:38px;font-size:14px}
+#msg{color:#f6bb62;font:700 13px var(--mono);min-height:17px}
+#err{position:absolute;inset:5% 7% auto;background:#271c15;z-index:30;color:#ffdfb5;border:1px solid #ba6a32;padding:15px;white-space:pre-wrap;overflow:auto;max-height:85dvh}
+#rotate{display:none}
+@media(max-height:360px){.menu{margin-top:4vh}.menu button{height:36px}.menu .primary{height:44px;min-height:44px}#status{bottom:6px}#act{bottom:calc(var(--b) + 193px)}#info{gap:2px}#pad{--u:57px}}
+@media(max-width:750px){#speech{bottom:5px;max-width:33vw;font-size:12px}#gear{bottom:calc(var(--b) + 58px);left:calc(var(--l) + 130px)}#objective{font-size:11px}#notice{font-size:10px}#task{max-width:44vw}#prompt{max-width:30vw;font-size:13px}.grid button{font-size:12px!important}#status{letter-spacing:.06em}}
+@media(orientation:portrait){#rotate.active{display:flex;z-index:20;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(ellipse at 54% 60%,#303225,#0e130f);font:700 22px var(--type);gap:20px;text-align:center}#rotate svg{width:65px;height:65px;color:var(--gold)}}
+#panel{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#body,#book{min-width:0;min-height:0}
+#body .slider{display:grid;grid-template-columns:115px 1fr 54px;gap:8px;align-items:center;min-height:40px}
+#body input{accent-color:var(--hi);width:100%;margin:0;touch-action:none;height:34px}
+output{color:var(--hi);font:bold 14px var(--mono);text-align:right}
+#body .deploy{min-width:225px;font-size:17px}
+#body .kits{margin:8px 0}
+#map{display:block;width:100%;height:min(40vh,325px);object-fit:contain;background:#1b211a;border:1px solid #676044}
+.stage{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.stage b{font:700 18px var(--type)}
+.legend{font:12px var(--mono);margin-top:5px;color:#c5bd9b;text-align:center}
+#band{position:absolute;top:var(--t);right:calc(var(--r) + 60px);padding:5px 7px;background:#10150ed1;color:#e5cc93;letter-spacing:.03em;font:700 11px var(--mono)}
+#strength{color:#c4da8c}
+#info #fps{align-self:flex-end}
+#pad{--u:calc(var(--s) + 7px);--baseY:calc(var(--b) + 63px)}
+#pad button{width:var(--s);height:var(--s);min-height:0}
+#pad #fire{right:calc(var(--r) + var(--u));bottom:calc(var(--baseY) + .57 * var(--u));width:calc(1.38 * var(--s));height:calc(1.38 * var(--s))}
+#pad #aim,#pad #reload,#pad #light{right:var(--r)}
+#pad #act{right:calc(var(--r) + 1.16 * var(--u))}
+#pad #bolt,#pad #jump,#pad #scan{right:calc(var(--r) + 2.4 * var(--u))}
+#pad #jump,#pad #act,#pad #light{bottom:calc(var(--baseY) + 2 * var(--u))}
+#pad #light{background:#1d2521ca;border-color:#ffc575;color:#ffdb97;width:calc(var(--s)*1.06);height:calc(var(--s)*1.06)}
+#pad #light.on{background:#edac4a;color:#171c17;box-shadow:0 0 15px #f4ac4844}
+#pad #aim{bottom:calc(var(--baseY) + var(--u))}
+#pad #bolt{bottom:calc(var(--baseY) + .87 * var(--u))}
+#pad #reload{bottom:var(--baseY)}
+#pad #scan{bottom:var(--b)}
+@media(max-height:460px){
+ #body{padding:6px 2px}
+ #body .slider{min-height:34px}
+ #body button{min-height:38px}
+ #map{height:calc(100dvh - 211px)}
+ #speech{max-width:34vw;bottom:calc(var(--b) + 54px)}
+ #prompt{max-width:32vw}
+}
+@media(orientation:portrait){
+ .headline{margin:0 auto;width:min(100%,410px)}
+ .menu{width:100%;margin-top:5vh}
+ .menu button{font-size:clamp(12px,4vw,16px)}
+ .menu .primary{font-size:clamp(16px,5vw,20px)}
+ h1{font-size:min(17vw,80px)}.sub{font-size:4.7vw}
+ #status{left:var(--l);right:var(--r);font-size:10px;gap:7px}
+ #home{background:linear-gradient(0deg,#0c100de8,#0d130fd9 55%,#090f0b22)}
+ #tabs button{padding:3px;letter-spacing:0;font-size:12px;min-width:0}
+ #book header{gap:4px}#book h2{font-size:20px}#money{font-size:13px;white-space:nowrap}
+ #body .grid button{padding:6px;gap:3px;min-width:0;flex-wrap:wrap}
+ #map{height:auto;aspect-ratio:1000/455}
+ .stage{gap:4px;display:grid}
+ #radar{width:68px}#task{top:calc(var(--t) + 73px);left:var(--l);max-width:90vw}
+ #notice{top:calc(var(--t) + 135px);max-width:90vw}
+ #stats{width:42vw;padding-right:6px}#gear{left:var(--l)}
+ #gear button{width:45px;height:45px}
+ #speech{bottom:45%;max-width:88vw}#prompt{bottom:35%;max-width:72vw}
+ #danger{bottom:calc(var(--b) + 109px)}#stick{left:var(--l);bottom:calc(var(--b) + 139px);opacity:.5}
+ #ammo{min-width:120px;padding:3px 6px}
+}
+#pad #scan{right:calc(var(--r) + 165px)}
+#pad #bolt{bottom:calc(var(--baseY) + .36 * var(--u))}
+#pad #jump{bottom:calc(var(--baseY) + 1.53 * var(--u))}
+#msg:empty{display:none}
+#body:has(.slider){display:grid;grid-template-columns:1.04fr 1fr;column-gap:20px;align-content:start}
+#body:has(.slider) .grid{grid-row:1/5;align-content:start}
+#body:has(.slider) p{font-size:13px;margin:6px 0}
+#body:has(.slider) button{font-size:13px;padding:5px 9px}
+@media(orientation:portrait),(max-width:680px){
+ #body:has(.slider){display:block}
+ #pad #scan{right:calc(var(--r) + 2.4 * var(--u));bottom:calc(var(--baseY) + .1 * var(--u))}
+ #pad #bolt{bottom:calc(var(--baseY) + 1.12 * var(--u))}
+ #pad #jump{bottom:calc(var(--baseY) + 2.14 * var(--u))}
+}
+@media(orientation:portrait){
+ #pad #scan{right:calc(var(--r) + 1.22 * var(--u));bottom:var(--baseY)}
+ #pad #fire{bottom:calc(var(--baseY) + var(--u))}
+ #pad #act,#pad #light{bottom:calc(var(--baseY) + 2.46 * var(--u))}
+ #pad #jump,#pad #bolt{right:calc(var(--r) + 2.38 * var(--u))}
+ #pad #jump{bottom:calc(var(--baseY) + 2.1 * var(--u))}
+ #pad #bolt{bottom:calc(var(--baseY) + 1.04 * var(--u))}
+}
+@media(orientation:landscape) and (max-height:460px){
+ #speech{font-size:12px;line-height:1.2;max-width:38vw;bottom:calc(var(--b) + 52px)}
+ #hud:has(#speech:not([hidden])) #prompt{bottom:34%;min-height:44px}
+}
+@media(orientation:portrait){
+ #speech{top:26%;bottom:auto}
+ #event{top:18%}
+ #prompt{bottom:38%}
+}
+#filterRim{pointer-events:none;position:absolute;inset:0;border-radius:9% / 15%;
+ box-shadow:inset 0 0 0 3px #312f24b0,inset 0 0 0 6px #b4ad8836,inset 0 0 28px 8px #08130ea8;
+ background:repeating-linear-gradient(124deg,transparent 0 27px,#dddac142 28px,transparent 29px 64px);
+ mask-image:radial-gradient(ellipse,transparent 58%,#000 92%)}
+#tabs{overflow-x:auto;flex-shrink:0}#tabs button{white-space:nowrap;min-width:max-content}
+#body .gear button{white-space:normal;height:auto;line-height:1.2}
+#hud *,#book,#status i,#pad #light.on{box-shadow:none!important}
+#wound{box-shadow:none;background:radial-gradient(ellipse at center,transparent 52%,#a32e20cc)}
+#grain{opacity:.036}body:has(#hud:not([hidden])) #grain{display:none}
+#info #fps{position:absolute;top:0;right:60px;background:#101912f5;border-left:2px solid #eca43c;padding:6px 9px;color:#ddd5bb;font:600 11px/1.35 monospace;white-space:pre;min-width:183px;pointer-events:none}
+#band{top:calc(var(--t) + 60px)}
+#body .smith{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#body .smith button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:9px;min-height:77px;font-size:15px}
+.smith small{font:12px/1.3 Arial;color:#c5c6b8;text-transform:none;letter-spacing:0}
+.smith .built{border-color:#9caa78;color:#b9da81}
+@media (orientation:portrait){#body .smith{grid-template-columns:1fr}#info #fps{top:75px;right:0;font-size:10px;min-width:153px}#band{top:calc(var(--t) + 120px)}}
+#bearing{position:absolute;top:var(--t);left:50%;transform:translateX(-50%);width:min(32vw,320px);height:34px;background:linear-gradient(90deg,transparent,#11160fd1 20%,#11160fd1 80%,transparent);pointer-events:none}
+@media(orientation:landscape){#task{top:calc(var(--t) + 35px);max-width:38vw}}
+@media(orientation:portrait){#bearing{width:53vw}}
+.order{padding:10px 0;border-top:1px solid #73684977}.order p{margin:4px 0 7px}.order button{width:100%;text-align:left}#tabs{overflow-x:auto;flex-shrink:0}#tabs button{white-space:nowrap;min-width:max-content}
+#map.surface{height:auto;aspect-ratio:1000/455}
+.siteIndex{display:none}
+@media (orientation:landscape){
+ #notice{top:calc(var(--t) + 89px);max-width:44vw}
+ #hud:has(#event:not([hidden])) #notice{display:none}
+ #task{max-width:43vw}
+}
+@media (orientation:portrait){
+ #map.surface{aspect-ratio:480/455}
+ .siteIndex{display:grid;grid-template-columns:1fr 1fr;gap:6px;color:#d4cca7;font:13px/1.25 Arial,sans-serif}
+ #band{top:calc(var(--t) + 127px);right:var(--r)}
+ #notice{top:calc(var(--t) + 158px)}
+}
+#reportStatus{position:absolute;bottom:calc(var(--b) + 15px);z-index:50;left:50%;transform:translateX(-50%);padding:12px 20px;background:#171c17;color:#ffd596;text-align:center;max-width:90%}
+#err{top:var(--t);max-height:calc(100dvh - var(--t) - var(--b) - 70px)}
+#err:not([hidden]) + #crashReport{display:flex;position:absolute;bottom:var(--b);left:7%;z-index:31}
+#crashReport{display:none}
+</style></head>
+<body>
+<script>
+function fail(e){K9.record(e);const n=document.getElementById('err');if(n){n.textContent='КОРДОН-9   /   Диагностика\n'+(e&&e.message||String(e))+'\n'+(e&&e.stack||'');n.hidden=false}}
+window.onerror=(m,s,l,c,e)=>fail(e||m+' • '+l);window.addEventListener('unhandledrejection',e=>fail(e.reason))
+</script>
+<pre id="err" hidden></pre><button id="crashReport" onclick="K9.report()">Отправить баг / лог</button><output id="reportStatus" role="status" hidden></output><noscript><div style="z-index:40;position:absolute;inset:0;padding:10%;background:#151812">Для игры нужен JavaScript. Сохраните HTML и откройте его в браузере с WebGL.</div></noscript>
+<canvas id="view"></canvas><div id="vignette"></div><div id="visor"></div><div id="wound"></div>
+<div id="home" class="full">
+<div class="headline">
+<div class="brand"><svg viewBox="0 0 36 36" style="stroke-width:2"><path d="M18 2 34 31H2Z" stroke-linejoin="round"/><g fill="currentColor" stroke="none"><circle cx="18" cy="20" r="2"/><path id="blade" d="M14.5 13.94A7 7 0 0 1 21.5 13.94L19.6 17.22A3.2 3.2 0 0 0 16.4 17.22Z"/><use href="#blade" transform="rotate(120 18 20)"/><use href="#blade" transform="rotate(240 18 20)"/></g></svg>ЗОНА ОТЧУЖДЕНИЯ</div>
+<h1>КОРДОН<b>-9</b></h1><div class="sub">ТИХАЯ ПОЛОСА</div>
+<div class="menu"><button class="primary" id="go" disabled><span id="goLabel">Проверка WebGL</span><svg viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></button><button id="guide" data-icon="book">Полевой КПК</button><button id="settings" data-icon="tune">Настройки</button></div></div>
+<div class="actions"><button id="sound" data-icon="sound" aria-label="Звук"></button><button data-icon="full" id="expand" aria-label="Полный экран"></button></div>
+<div id="status"><i></i><span id="ready" aria-live="polite">01 / 04 · WEBGL</span><span><svg viewBox="0 0 24 24"><path d="M4 20v-3m5 3v-7m5 7V9m5 11V4" stroke-width="3"/></svg>148.60 МГц</span></div><div id="load"></div></div>
+<div id="hud" class="full" hidden><canvas id="bearing" width="520" height="74"></canvas>
+<div id="filterRim" hidden></div>
+<div id="move"></div><div id="look"></div>
+<canvas width="270" height="270" id="radar" aria-label="Открыть карту"></canvas>
+<div id="task"><strong id="quest"></strong><div id="objective"></div></div>
+<div id="band"><span id="channel">148.60 МГц</span> <b id="strength"></b><span id="charge"></span></div><div id="info"><span id="fps" hidden></span><button class="small" id="pause" data-icon="pause" aria-label="Пауза"></button></div>
+<div id="stats"><div class="row"><span data-icon="heart"></span><div class="bar"><b id="tail"></b><i id="hp"></i></div><span id="health"></span></div><div class="row"><span data-icon="run"></span><div class="bar"><i id="sta"></i></div><span id="armor"></span></div></div>
+<div id="danger"><span data-icon="rad"></span><span id="dose"></span></div><div id="ret"></div>
+<div id="notice" hidden></div><div id="speech" hidden></div><div id="event" hidden></div><div id="prompt" role="button" hidden></div>
+<div id="gear"><button id="med" class="useItem" data-icon="med" aria-label="Аптечка"><span id="kits"></span></button><button id="anti" class="useItem" data-icon="pill" aria-label="Антирад"><span id="drugs"></span></button></div>
+<button id="ammo" aria-label="Сменить оружие"><span id="gun"></span><b id="loaded"></b><div id="reserve"></div></button>
+<div id="pad"><div id="stick"><div id="knob"></div></div>
+<button id="light" aria-label="Фонарик" aria-pressed="false" data-icon="light"></button><button id="fire" aria-label="Огонь" data-icon="fire"></button><button id="aim" aria-label="Прицел" data-icon="aim"></button>
+<button id="reload" aria-label="Перезарядка" data-icon="reload"></button><button id="bolt" aria-label="Болт" data-icon="bolt"></button>
+<button id="scan" aria-label="Детектор" data-icon="scan"></button><button id="act" aria-label="Действие" data-icon="hand"></button><button id="jump" aria-label="Прыжок" data-icon="jump"></button></div></div>
+<div id="panel" class="full" hidden><section id="book"><header><h2 id="title"></h2><span id="money"></span><button id="close" class="small" data-icon="cross" aria-label="Закрыть"></button></header><nav id="tabs"></nav><div id="body"></div><div id="msg"></div></section></div>
+<div id="grain"></div><div id="fade"></div>
+<div class="full" id="rotate"><svg viewBox="0 0 48 48"><rect x="4" y="13" width="40" height="23" rx="4"/><path d="M38 21v7M13 8Q18 2 28 5l-4-4M35 41Q28 46 20 43l4 4"/></svg>Поверните телефон горизонтально<button id="keep" class="primary">Продолжить так</button><button id="verticalMap">Полевой КПК</button></div>
+
+<script type="text/plain" id="credits">ElevenLabs Sound Effects • Перегон 09 • brake_ak, brake_saw, call_a, call_b, far_dog, far_thunder, forge, quiet_pm, rust_squeal, step_dirt, step_road, step_steel
+Перегон • CC0 • Quaternius
+https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/characters_shaun_single_weapon/characters_shaun_single_weapon.glb
+https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/characters_sam_single_weapon/characters_sam_single_weapon.glb
+https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/vehicle_truck/vehicle_truck.glb
+https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/zombie_chubby/zombie_chubby.glb
+The MIT License (MIT)
+Copyright © 2010-2022 Three.js Authors
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+# КОРДОН-9 · Тихая полоса
+
+## Проверка ресурсов · 18 декабря 2026 г.
+
+Игра работает одним файлом. Для запуска сохраните HTML, откройте его в браузере с WebGL и выберите стартовый комплект. На телефоне можно повернуть экран или нажать «Продолжить так». На стоянке нажмите ладонь или E и возьмите заказ у терминала. Для первого задания идите к жёлтому ромбу под навесом КПП. Коснитесь радара, чтобы открыть карту.
+
+В HTML встроены 22 модели CC0, 12 карт PBR, 27 аудиозаписей и классические сборки Three.js r146 со вспомогательными скриптами. Движок, модели и звук загружаются из самого файла без обращения к сети. Сохранение привязано к браузеру и адресу локального файла. При запрете localStorage прогресс держится в памяти вкладки.
+
+В исходной проверке серверы вернули HTTP 200 по прямым ссылкам на ресурсы. Chromium разрешил чтение из тестового файла через CORS. Загрузка исходников прошла с проверкой TLS. В отдельном тесте CORS проверка сертификата прокси была отключена только в тестовом контексте Chromium. Все 23 GLB открылись в Three.js r146 через GLTFLoader. Для 20 моделей в игре уменьшены тяжёлые текстуры или отброшены ненужные анимации там, где это возможно. Размеры геометрии и количество анимаций в таблице относятся к исходным GLB.
+
+## Модели CC0 · прямые ссылки
+
+Исходники взяты из [коллекции CC0 на GitHub](https://github.com/Papyszoo/CC0-Public-Domain-Models). Для 22 моделей проверено совпадение SHA-256 с манифестами. Для грузовика Kenney проверены формат и разбор файла.
+
+| Файл | Автор | Треугольники | Анимации | В игре |
+|---|---|---:|---:|---|
+| [ak.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/quaternius-toonshootergamekit/models/ak/ak.glb) | Quaternius | 1 128 | 0 | Да |
+| [barrel_03.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/polyhaven-industrial-containers/models/barrel_03/barrel_03.glb) | Poly Haven | 1 473 | 0 | Да |
+| [bedroll_packed.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/kenney-survival-kit/models/bedroll_packed/bedroll_packed.glb) | Kenney | 124 | 0 | Да |
+| [box_large_open.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/kenney-survival-kit/models/box_large_open/box_large_open.glb) | Kenney | 156 | 0 | Да |
+| [character_enemy.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/quaternius-toonshootergamekit/models/character_enemy/character_enemy.glb) | Quaternius | 19 491 | 17 | Только проверка |
+| [characters_german_shepherd.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/characters_german_shepherd/characters_german_shepherd.glb) | Quaternius | 4 898 | 11 | Да |
+| [characters_matt_single_weapon.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/characters_matt_single_weapon/characters_matt_single_weapon.glb) | Quaternius | 9 378 | 20 | Да |
+| [chest.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/chest/chest.glb) | Quaternius | 3 190 | 0 | Да |
+| [concrete_road_barrier_02.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/polyhaven-industrial-containers/models/concrete_road_barrier_02/concrete_road_barrier_02.glb) | Poly Haven | 23 822 | 0 | Только проверка |
+| [debris_broken_car.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/quaternius-toonshootergamekit/models/debris_broken_car/debris_broken_car.glb) | Quaternius | 2 624 | 0 | Да |
+| [industrial_wall_lamp.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/polyhaven-industrial-containers/models/industrial_wall_lamp/industrial_wall_lamp.glb) | Poly Haven | 4 446 | 0 | Да |
+| [lever_double.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/9cfd381e85fd7903ac1bbe6d7cc5aeb16a085ddb/packs/kenney-factory-kit/models/lever_double/lever_double.glb) | Kenney | 118 | 3 | Да |
+| [pallet_broken.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/pallet_broken/pallet_broken.glb) | Quaternius | 216 | 0 | Да |
+| [pipe_large_valve.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/9cfd381e85fd7903ac1bbe6d7cc5aeb16a085ddb/packs/kenney-factory-kit/models/pipe_large_valve/pipe_large_valve.glb) | Kenney | 456 | 0 | Да |
+| [pistol.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/pistol/pistol.glb) | Quaternius | 1 446 | 0 | Да |
+| [rifle.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/rifle/rifle.glb) | Quaternius | 2 103 | 0 | Да |
+| [shotgun.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/shotgun/shotgun.glb) | Quaternius | 1 542 | 0 | Да |
+| [truck.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/main/packs/kenney-car-kit/models/truck/truck.glb) | Kenney | 2 082 | 0 | Только проверка |
+| [utility_box_01.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/polyhaven-industrial-containers/models/utility_box_01/utility_box_01.glb) | Poly Haven | 4 404 | 0 | Да |
+| [vehicle_pickup.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/vehicle_pickup/vehicle_pickup.glb) | Quaternius | 6 432 | 0 | Да |
+| [water_tower.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/water_tower/water_tower.glb) | Quaternius | 1 158 | 0 | Да |
+| [zombie_basic.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/zombie_basic/zombie_basic.glb) | Quaternius | 7 822 | 16 | Да |
+| [zombie_ribcage.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/zombie_ribcage/zombie_ribcage.glb) | Quaternius | 4 774 | 9 | Да |
+
+Дополнение CC0 • Poly Haven • [vintage_flashlight.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/77343cac874f06b73d16ad0063339df7c9ca254c/packs/polyhaven-maritime-structures/models/vintage_flashlight/vintage_flashlight.glb)
+
+Дополнение CC0 • Kenney • [radio.glb](https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/77343cac874f06b73d16ad0063339df7c9ca254c/packs/kenney-furniture-kit/models/radio/radio.glb)
+
+## Материалы CC0 · Poly Haven · 1024 × 1024
+
+| Материал | Цвет | Шероховатость | Нормали OpenGL |
+|---|---|---|---|
+| Бетон | [concrete_wall_008_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_008/concrete_wall_008_diff_1k.jpg) | [concrete_wall_008_rough_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_008/concrete_wall_008_rough_1k.jpg) | [concrete_wall_008_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_008/concrete_wall_008_nor_gl_1k.jpg) |
+| Ржавый металл | [rusty_metal_02_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_02/rusty_metal_02_diff_1k.jpg) | [rusty_metal_02_rough_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_02/rusty_metal_02_rough_1k.jpg) | [rusty_metal_02_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_02/rusty_metal_02_nor_gl_1k.jpg) |
+| Асфальт | [asphalt_02_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg) | [asphalt_02_rough_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_rough_1k.jpg) | [asphalt_02_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_nor_gl_1k.jpg) |
+| Почва с листвой | [brown_mud_leaves_01_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_leaves_01/brown_mud_leaves_01_diff_1k.jpg) | [brown_mud_leaves_01_rough_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_leaves_01/brown_mud_leaves_01_rough_1k.jpg) | [brown_mud_leaves_01_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_leaves_01/brown_mud_leaves_01_nor_gl_1k.jpg) |
+
+## Дополнительный бетон CC0 · ambientCG · только проверка
+
+[Concrete041B, архив 1K JPG](https://acg-download.struffelproductions.com/file/ambientCG-Web/download/Concrete041B_IHmeDQFp/Concrete041B_1K-JPG.zip) доступен по прямой ссылке. Стандартное перенаправление с ambientCG блокирует чтение из локального файла через CORS. У прямой ссылки тест прошёл.
+
+## Библиотеки MIT · классические скрипты
+
+- [three146.min.js](https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js)
+- [GLTFLoader.js](https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/loaders/GLTFLoader.js)
+- [SkeletonUtils.js](https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/utils/SkeletonUtils.js)
+
+Пистолет и обрез для вида от первого лица смоделированы в коде. Модели Quaternius используются как предметы на стоянке. Автомат сочетает загруженную основу и дополнительные детали. Это художественные игровые интерпретации. Источники моделей персонажей и оружия включают [Zombie Apocalypse Kit](https://quaternius.com/packs/zombieapocalypsekit.html) и [Toon Shooter Game Kit](https://quaternius.com/packs/toonshootergamekit.html). На Sketchfab у просмотренных вариантов АКС-74У указана лицензия CC BY, поэтому они исключены. На Poly Pizza проверены публикации Quaternius. Для встраивания взяты прямые GLB из коллекции GitHub.
+
+## Аудио ElevenLabs
+
+В [редакторе речи](https://elevenlabs.io/app/speech-synthesis/text-to-speech) использованы Roger и Eleven v4. В [генераторе эффектов](https://elevenlabs.io/app/sound-effects) использована модель v3. Файлы встроены в HTML в формате MP3. Имена в таблицах обозначают исходные записи перед упаковкой. Дополнительно скачивать их не нужно.
+
+| Реплика | Текст |
+|---|---|
+| q1_begin.mp3 | Одиночка, глянь ящик на КПП. Пломбу не трогай. Запомни номер и дуй обратно. |
+| q1_done.mp3 | Девятка на пломбе? Стало быть, груз из лаборатории. Держи за работу. |
+| q2_begin.mp3 | В роще возле разлома детектор оживает. Принеси один артефакт с поверхности. И болт брось перед собой. |
+| q2_done.mp3 | Ещё тёплый. За такую находку хорошо платят. Твоя доля уже на счету. |
+| q3_begin.mp3 | Под старым мостом засели мародёры. Зачисти лагерь и забери кассету самописца. |
+| q3_done.mp3 | Слышишь этот стук на плёнке? Это код от гермодвери. Мы нашли вход. |
+| q4_begin.mp3 | Под подстанцией есть спуск в Икс-девять. Вынеси оттуда контейнер с данными. И захвати антирад. |
+| q4_done.mp3 | Контейнер цел. Тебя ждут на выезде. Решай сам, уезжать или остаться в полосе. |
+| warning.mp3 | Всем постам! Выброс! Бегом под крышу на стоянке, на КПП или вниз, в бункер! |
+
+| Эффект | Запись |
+|---|---|
+| Дозиметр | geiger.mp3 |
+| Болт | bolt.mp3 |
+| Электра | electra.mp3 |
+| Трамплин | spring.mp3 |
+| Жарка | heat.mp3 |
+| Детектор | detector.mp3 |
+| ПМ, выстрел | pm.mp3 |
+| ПМ, перезарядка | pm_reload.mp3 |
+| АКС-74У, выстрел | ak.mp3 |
+| АКС-74У, перезарядка | ak_reload.mp3 |
+| Обрез, выстрел | saw.mp3 |
+| Обрез, перезарядка | saw_reload.mp3 |
+| Зомбированный | zombie.mp3 |
+| Слепой пёс | dog.mp3 |
+| Огонь в бочке | fire.mp3 |
+| Лампы Х-9 | hum.mp3 |
+| Ветер | wind.mp3 |
+| Гром | thunder.mp3 |
+
+## Управление
+
+| Действие | Телефон | ПК |
+|---|---|---|
+| Движение и бег | Слева, сильнее вперёд для бега | WASD, Shift |
+| Обзор | Свайп справа | Мышь |
+| Огонь и прицел | Пуля с ведением пальца, мишень | ЛКМ, ПКМ |
+| Прыжок | Стрелка вверх | Пробел |
+| Действие | Ладонь или подпись объекта | E |
+| Болт, детектор | Болт, радиоволны | Q, Tab |
+| Оружие, перезарядка | Счётчик патронов, круговая стрелка | 1–3, R |
+| Аптечка, антирад | Крест, капсула | H, X |
+| Карта, пауза | Радар, пауза | M, Esc |
+| Фонарь | Кнопка фонаря | F |
+| FPS и время кадра | Пауза → Настройки | F3 |
+
+## Проверки и производительность
+
+В Chromium проверены запуск с диска при отключённой сети, декодирование встроенного звука, раскладка 844×390 и 915×412, одновременные касания, управление мышью с Pointer Lock, попадания, магазин, укрытия и перезагрузка сохранений. Для проверки сюжетных веток тест перемещал игрока между контрольными точками и вызывал игровые действия. Отдельно проверена проходимость карты по сетке с шагом 0,5 м.
+
+Включены InstancedMesh, объединение неподвижных деталей оружия и перчаток, пулы эффектов, тени одного источника с локальным обновлением, ограничение времени шага симуляции до 50 мс, плотность пикселей до 1,25 при 120 FPS и до 1,5 при 60 FPS и обновление показателей КПК не чаще 10 раз в секунду. В режиме «Баланс» при долгих кадрах уменьшается разрешение. Ограничение 60 или 120 FPS выбирается в настройках. Режим «Эконом» убирает динамические тени и экранное искажение.
+
+120 FPS при бюджете 8,33 мс — целевой режим. На реальном смартфоне частота не измерялась. Показатели зависят от GPU и частоты экрана. В рабочем цикле игры переиспользуются векторы, материалы и меши. Профилирование в Chromium со SwiftShader показывает выделения памяти при работе Three.js. Декодирование записей, создание звуковых узлов, обновление интерфейса и автосохранение выполняются вне отрисовки кадра.
+
+ElevenLabs • Roger • ak.mp3, ak_reload.mp3, bolt.mp3, detector.mp3, dog.mp3, electra.mp3, fire.mp3, geiger.mp3, heat.mp3, hum.mp3, pm.mp3, pm_reload.mp3, q1_begin.mp3, q1_done.mp3, q2_begin.mp3, q2_done.mp3, q3_begin.mp3, q3_done.mp3, q4_begin.mp3, q4_done.mp3, saw.mp3, saw_reload.mp3, spring.mp3, thunder.mp3, warning.mp3, wind.mp3, zombie.mp3</script>
+<script id="assets" type="application/json">{
+ "mp3rust_squeal": "audio/rust_squeal.mp3",
+ "mp3forge": "audio/forge.mp3",
+ "mp3quiet_pm": "audio/quiet_pm.mp3",
+ "mp3far_dog": "audio/far_dog.mp3",
+ "mp3call_a": "audio/call_a.mp3",
+ "mp3call_b": "audio/call_b.mp3",
+ "mp3brake_ak": "audio/brake_ak.mp3",
+ "mp3step_steel": "audio/step_steel.mp3",
+ "mp3step_dirt": "audio/step_dirt.mp3",
+ "mp3brake_saw": "audio/brake_saw.mp3",
+ "mp3step_road": "audio/step_road.mp3",
+ "mp3far_thunder": "audio/far_thunder.mp3",
+ "glbzombie_chubby": "assets/zombie_chubby.glb",
+ "glbcharacters_shaun_single_weapon": "assets/characters_shaun_single_weapon.glb",
+ "glbcharacters_sam_single_weapon": "assets/characters_sam_single_weapon.glb",
+ "glbvehicle_truck": "assets/vehicle_truck.glb",
+ "glbvintage_flashlight": "assets/vintage_flashlight.glb",
+ "glbradio": "assets/radio.glb",
+ "glbak": "assets/ak.glb",
+ "mp3ak": "audio/ak.mp3",
+ "mp3ak_reload": "audio/ak_reload.mp3",
+ "webpasphalt_02_diff_1k": "assets/asphalt_02_diff_1k.webp",
+ "webpasphalt_02_nor_gl_1k": "assets/asphalt_02_nor_gl_1k.webp",
+ "webpasphalt_02_rough_1k": "assets/asphalt_02_rough_1k.webp",
+ "glbbarrel_03": "assets/barrel_03.glb",
+ "glbbedroll_packed": "assets/bedroll_packed.glb",
+ "mp3bolt": "audio/bolt.mp3",
+ "glbbox_large_open": "assets/box_large_open.glb",
+ "webpbrown_mud_leaves_01_diff_1k": "assets/brown_mud_leaves_01_diff_1k.webp",
+ "webpbrown_mud_leaves_01_nor_gl_1k": "assets/brown_mud_leaves_01_nor_gl_1k.webp",
+ "webpbrown_mud_leaves_01_rough_1k": "assets/brown_mud_leaves_01_rough_1k.webp",
+ "glbcharacters_german_shepherd": "assets/characters_german_shepherd.glb",
+ "glbcharacters_matt_single_weapon": "assets/characters_matt_single_weapon.glb",
+ "glbchest": "assets/chest.glb",
+ "webpconcrete_wall_008_diff_1k": "assets/concrete_wall_008_diff_1k.webp",
+ "webpconcrete_wall_008_nor_gl_1k": "assets/concrete_wall_008_nor_gl_1k.webp",
+ "webpconcrete_wall_008_rough_1k": "assets/concrete_wall_008_rough_1k.webp",
+ "glbdebris_broken_car": "assets/debris_broken_car.glb",
+ "mp3detector": "audio/detector.mp3",
+ "mp3dog": "audio/dog.mp3",
+ "mp3electra": "audio/electra.mp3",
+ "mp3fire": "audio/fire.mp3",
+ "mp3geiger": "audio/geiger.mp3",
+ "mp3heat": "audio/heat.mp3",
+ "mp3hum": "audio/hum.mp3",
+ "glbindustrial_wall_lamp": "assets/industrial_wall_lamp.glb",
+ "glblever_double": "assets/lever_double.glb",
+ "glbpallet_broken": "assets/pallet_broken.glb",
+ "glbpipe_large_valve": "assets/pipe_large_valve.glb",
+ "glbpistol": "assets/pistol.glb",
+ "mp3pm": "audio/pm.mp3",
+ "mp3pm_reload": "audio/pm_reload.mp3",
+ "mp3q1_begin": "audio/q1_begin.mp3",
+ "mp3q1_done": "audio/q1_done.mp3",
+ "mp3q2_begin": "audio/q2_begin.mp3",
+ "mp3q2_done": "audio/q2_done.mp3",
+ "mp3q3_begin": "audio/q3_begin.mp3",
+ "mp3q3_done": "audio/q3_done.mp3",
+ "mp3q4_begin": "audio/q4_begin.mp3",
+ "mp3q4_done": "audio/q4_done.mp3",
+ "glbrifle": "assets/rifle.glb",
+ "webprusty_metal_02_diff_1k": "assets/rusty_metal_02_diff_1k.webp",
+ "webprusty_metal_02_nor_gl_1k": "assets/rusty_metal_02_nor_gl_1k.webp",
+ "webprusty_metal_02_rough_1k": "assets/rusty_metal_02_rough_1k.webp",
+ "mp3saw": "audio/saw.mp3",
+ "mp3saw_reload": "audio/saw_reload.mp3",
+ "glbshotgun": "assets/shotgun.glb",
+ "mp3spring": "audio/spring.mp3",
+ "mp3thunder": "audio/thunder.mp3",
+ "glbutility_box_01": "assets/utility_box_01.glb",
+ "glbvehicle_pickup": "assets/vehicle_pickup.glb",
+ "mp3warning": "audio/warning.mp3",
+ "glbwater_tower": "assets/water_tower.glb",
+ "mp3wind": "audio/wind.mp3",
+ "mp3zombie": "audio/zombie.mp3",
+ "glbzombie_basic": "assets/zombie_basic.glb",
+ "glbzombie_ribcage": "assets/zombie_ribcage.glb"
+}</script>
+<script defer src="bundled.js"></script>
+<script defer src="addons.js"></script>
+<script defer src="game.js"></script></body></html>
