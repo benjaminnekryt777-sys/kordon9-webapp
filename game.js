@@ -373,7 +373,7 @@ function makeRenderer(retry=false){
   return r
  }catch(e){
   if(!retry)return makeRenderer(true);
-  throw Error('Браузер не создал контекст WebGL. Откройте скачанный HTML в Chrome с аппаратным ускорением. '+e.message)
+  return canvasRenderer(canvas)
  }
 }
 function environmentMap(source){
@@ -3602,7 +3602,7 @@ function resize(){
  const pixelRatio=Math.min(window.devicePixelRatio || 1,opt.cap===120?1.25:1.5);
  const scale=opt.quality===0?MIN(.78/pixelRatio,sqrt(600000/(w*h))/pixelRatio):opt.quality===1?resFactor*(opt.cap===120?.84:1):1;
  ratio=pixelRatio*scale;
- reduceCost(opt.quality===0||opt.quality===1&&opt.cap===120);
+ reduceCost(!!renderer.cpu||opt.quality===0||opt.quality===1&&opt.cap===120);
  lastCullX=999;shadowX=999;
  if(renderer.getPixelRatio()!==pixelRatio)renderer.setPixelRatio(pixelRatio);
  renderer.setSize(MAX(1,Math.round(w*scale)),MAX(1,Math.round(h*scale)),false);
@@ -3644,6 +3644,7 @@ function profileText(){
 }
 function render(){
  let st=performance.now();cullDecor();let draw=performance.now();phases[4]+=(draw-st-phases[4])*.14;
+ if(renderer.cpu){renderer.present();return}
  renderer.clear();renderer.render(scene,cam);
  if(mode!=='menu'){shimmer();renderer.clearDepth();renderer.render(view,handsCam)}
  phases[5]+=(performance.now()-draw-phases[5])*.14
@@ -3664,7 +3665,7 @@ function tick(now){
   lastTime=deadline=0;return
  }
  if(!playing)return;
- const step=1000/opt.cap;
+ const step=1000/(renderer.cpu?30:opt.cap);
  if(now+.55<deadline)return;
  deadline=deadline&&now-deadline<step?deadline+step:now+step;
  const start=performance.now(),rawDt=lastTime?MAX(0,(now-lastTime)*.001):step*.001,dt=MIN(rawDt,.05);
@@ -3754,6 +3755,7 @@ async function boot(){
  progress(82);await repaint();await limited(soundPack,1100,null);
  progress(97);await repaint();
  menuView();resize();controls();tickLights(.01);
+ if(!renderer.cpu){
  renderer.compile(scene,cam);renderer.compile(view,handsCam);
  zones[0].visible=false;zones[1].visible=true;sun.castShadow=false;
  renderer.compile(scene,cam);zones[1].visible=false;zones[0].visible=true;sun.castShadow=!fastMode;
@@ -3767,6 +3769,7 @@ async function boot(){
   cullDecor();renderer.clear();renderer.render(scene,cam);renderer.render(view,handsCam)
  }
  renderer.setViewport(0,0,renderer.domElement.width/renderer.getPixelRatio(),renderer.domElement.height/renderer.getPixelRatio());
+ }
  menuView();tickLights(.01);render();window.addEventListener('resize',resize);
  const activeCanvas=$('view');
  activeCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(playing)openPanel('pause');fail('Графический контекст потерян. Ожидаю восстановления.')});
