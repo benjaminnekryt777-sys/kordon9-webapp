@@ -255,30 +255,6 @@ output{color:var(--hi);font:bold 14px var(--mono);text-align:right}
 #vignette{background:radial-gradient(ellipse at 50% 45%,transparent 47%,#0512172e 80%,#0306079c)}
 @media(orientation:portrait){#home{background:linear-gradient(0deg,#091414fa,#071716bb 67%,#06161436)}.brand{letter-spacing:.11em;gap:6px}}
 @media(max-height:360px){#status{bottom:var(--b)}.menu{margin-top:3vh}}
-/* Opening film. Keep the vertical edit intact on both orientations. */
-#k9Film[open]{
- position:fixed;inset:0;z-index:60;margin:0;border:0;width:100%;height:100%;max-width:none;max-height:none;
- padding:var(--t) var(--r) var(--b) var(--l);overflow:hidden;color:#f5eddb;
- display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;grid-template-rows:minmax(0,1fr);
- background:repeating-linear-gradient(0deg,#0002 0 1px,transparent 1px 4px),radial-gradient(ellipse at 47% 65%,#35433d,#121d1d 56%,#070d0e);
-}
-#k9Film::backdrop{background:#0b1413}
-#k9Film video{display:block;width:auto;height:100%;aspect-ratio:9/16;max-width:100%;object-fit:contain;background:#090e0d;box-shadow:0 0 50px #01040390}
-#k9Film .callSign,#k9Film .filmKeys{align-self:end;margin:0 auto 6vh;width:min(78%,250px);display:grid;gap:12px}
-#k9Film .callSign{border-top:2px solid #ee9f46;padding-top:14px}
-#k9Film .callSign small{color:#f2b561;font:700 clamp(10px,1.1vw,15px) var(--mono);letter-spacing:.11em}
-#k9Film .callSign strong{font:700 clamp(18px,3.8vw,52px)/1.07 var(--type);text-transform:uppercase}
-#k9Film button{font-size:clamp(13px,1.4vw,18px);padding:6px 9px;white-space:nowrap;min-width:0}
-#k9Advance{color:#191b16;background:#f2ac52;border-color:#ffc070}
-#k9Advance:hover{background:#ffc479}
-#k9Film .filmTrack{position:absolute;bottom:0;left:0;right:0;height:3px;background:#423b2a}
-#k9Film .filmTrack i{display:block;width:100%;height:100%;background:#ffa745;transform:scaleX(0);transform-origin:left}
-@media(max-aspect-ratio: 11/10),(max-width:490px) {
- #k9Film[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:10px}
- #k9Film .callSign{display:none}
- #k9Film video{justify-self:center;width:100%;box-shadow:none;background:transparent}
- #k9Film .filmKeys{width:min(100%,480px);margin:0 auto;grid-template-columns:1fr 1fr;gap:8px}
-}
 </style></head>
 <body>
 <script>
@@ -286,81 +262,6 @@ function fail(e){K9.record(e);const n=document.getElementById('err');if(n){n.tex
 window.onerror=(m,s,l,c,e)=>fail(e||m+' • '+l);window.addEventListener('unhandledrejection',e=>fail(e.reason))
 </script>
 <pre id="err" hidden></pre><button id="crashReport" onclick="K9.report()">Отправить баг / лог</button><output id="reportStatus" role="status" hidden></output><noscript><div style="z-index:40;position:absolute;inset:0;padding:10%;background:#151812">Для игры нужен JavaScript. Сохраните HTML и откройте его в браузере с WebGL.</div></noscript>
-<dialog id="k9Film" aria-label="Кордон-9 · Первая вылазка" hidden>
- <div class="callSign" aria-hidden="true"><small>● 148.60 МГц</small><strong>Первая<br>вылазка</strong></div>
- <video id="k9Reel" muted playsinline webkit-playsinline preload="none" disablepictureinpicture aria-label="Трейлер с субтитрами"></video>
- <div class="filmKeys">
-  <button type="button" id="k9Volume" aria-pressed="false">Включить звук</button>
-  <button type="button" id="k9Advance">Пропустить ›</button>
- </div>
- <div class="filmTrack" aria-hidden="true"><i></i></div>
-</dialog>
-<script>
-// Play once per opening, while the normal sector loader runs underneath.
-(()=>{
- const film=document.getElementById('k9Film'),video=document.getElementById('k9Reel');
- const sound=document.getElementById('k9Volume'),skip=document.getElementById('k9Advance'),bar=film.querySelector('i');
- let closed=false,timer,attempt=0,last=-1,blocked=false;
- const sources=[['first-mission.mp4','video/mp4; codecs="avc1.64001f, mp4a.40.2"'],['first-mission.webm','video/webm; codecs="vp9, opus"']];
- const choices=sources.filter(([,type])=>video.canPlayType(type));
- function finish(){
-  if(closed)return;
-  closed=true;clearTimeout(timer);
-  document.removeEventListener('visibilitychange',visibility);
-  window.removeEventListener('keydown',keys,true);
-  video.pause();video.removeAttribute('src');video.load();
-  if(film.open&&film.close)film.close();
-  film.remove()
- }
- function arm(){
-  clearTimeout(timer);
-  if(!closed&&!document.hidden)timer=setTimeout(finish,8500)
- }
- function update(){
-  if(closed)return;
-  if(video.currentTime>last){last=video.currentTime;arm()}
-  if(video.duration>0)bar.style.transform='scaleX('+Math.min(1,video.currentTime/video.duration)+')'
- }
- function syncButton(){
-  sound.textContent=blocked?'▶ Смотреть':video.muted?'Включить звук':'Выключить звук';
-  sound.setAttribute('aria-pressed',String(!video.muted))
- }
- async function start(){
-  if(closed||document.hidden)return;
-  const n=attempt;
-  try{
-   await video.play();
-   if(!closed){blocked=false;syncButton()}
-  }catch(e){
-   if(closed||n!==attempt||document.hidden||e.name==='AbortError')return;
-   if(e.name==='NotAllowedError'){
-    if(!video.muted){video.muted=true;syncButton();return start()}
-    blocked=true;syncButton();arm()
-   }else if(!video.error)finish()
-  }
- }
- function loadFilm(){
-  if(closed)return;
-  if(attempt>=choices.length)return finish();
-  video.src=choices[attempt++][0];last=-1;arm();start()
- }
- function visibility(){
-  if(document.hidden){clearTimeout(timer);video.pause()}
-  else{arm();start()}
- }
- function keys(e){
-  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();finish()}
- }
- skip.onclick=finish;
- sound.onclick=()=>{video.muted=blocked?false:!video.muted;syncButton();if(video.paused)start()};
- video.onended=finish;video.onerror=loadFilm;video.ontimeupdate=update;
- film.oncancel=finish;film.hidden=false;
- if(film.showModal)film.showModal();else film.setAttribute('open','');
- document.addEventListener('visibilitychange',visibility);
- window.addEventListener('keydown',keys,true);
- video.muted=true;loadFilm()
-})();
-</script>
 <canvas id="view"></canvas><div id="vignette"></div><div id="visor"></div><div id="wound"></div>
 <div id="home" class="full">
 <div class="headline">
