@@ -373,8 +373,17 @@ function makeRenderer(retry=false){
   return r
  }catch(e){
   if(!retry)return makeRenderer(true);
-  return canvasRenderer(canvas)
+  return null
  }
+}
+async function loadCanvasDriver(){
+ if(typeof canvasRenderer==='function')return;
+ const loaded=new Promise((resolve,reject)=>{
+  const driver=document.createElement('script');
+  driver.onload=()=>resolve(true);driver.onerror=()=>reject(Error('CPU'));
+  driver.src='software.js?v='+runtimeVersion;document.head.appendChild(driver)
+ });
+ if(!await limited(loaded,12000,false)||typeof canvasRenderer!=='function')throw Error('Не загружен резервный рендер. Проверьте соединение и повторите запуск.')
 }
 function environmentMap(source){
  let maker=null;
@@ -390,8 +399,7 @@ function environmentMap(source){
   // Never feed the failed source back to scene.environment. Three would retry PMREM itself.
   try{env?.dispose()}catch{}
   env=null;scene.environment=view.environment=null;
-  try{renderer.dispose()}catch{}
-  renderer=makeRenderer(true)
+  simpleGPU=true
  }finally{
   try{maker?.dispose()}catch{}
   source.dispose()
@@ -3703,6 +3711,10 @@ async function boot(){
   progress(10);await repaint();v1=V();v2=V();v3=V();obj=new T.Object3D();tmpColor=C(0);white=C(0x99acb4);daylight=C(0xffbb78);moonc=C(0x527392);labColor=C(0x091b1e);gray=C(0x807d70);red=C(0x972d22);night=C(0x101512);dusk=C(0x56473a);
   cloudDay=C(0x38596b);cloudDusk=C(0x704450);cloudNight=C(0x16252c);
   renderer=makeRenderer();
+  if(!renderer){
+   await loadCanvasDriver();
+   renderer=canvasRenderer($('view'))
+  }
  }catch(e){
   txt('ready', 'СБОЙ СТАРТА: ' + (e && e.message ? e.message : e));
   throw e
@@ -3785,6 +3797,21 @@ async function boot(){
  setInterval(service,101);requestAnimationFrame(tick)
 }
 K9.stats=()=>({fps,mode:panel||mode});
-boot().catch(bootError);
+// A cached HTML document can run a newer script from the same Pages path.
+// Revalidate the shell once, retaining Telegram's launch fragment and query.
+const runtimeVersion='1.1.2';
+async function startRelease(){
+ const label=document.querySelector('.version'),page=new URL(location.href);
+ const stale=label?.textContent.trim()!=='v'+runtimeVersion;
+ if(stale&&page.searchParams.get('k9build')!==runtimeVersion){
+  page.searchParams.set('k9build',runtimeVersion);
+  location.replace(page.href);
+  return
+ }
+ if(label)label.textContent='v'+runtimeVersion;
+ K9.build='K9-TG-'+runtimeVersion;
+ await boot()
+}
+startRelease().catch(bootError);
 
 
