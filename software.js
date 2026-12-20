@@ -55,6 +55,12 @@ function canvasRenderer(canvasEl){
      const at=4*(u+texel.n*v),data=texel.data;if(data[at+3]<110)continue;
      R*=data[at]/225;G*=data[at+1]/225;L*=data[at+2]/225
     }
+    let warm=0;
+    if(heat&&abs(d+fireEye.z)<6){
+     const x0=(i-w*.5)*d/f-fireEye.x,y0=(h*.5-j)*d/f-fireEye.y,z0=d+fireEye.z;
+     const r2=x0*x0+y0*y0+z0*z0;
+     if(r2<36)warm=heat*(1-r2/36)/(3+r2)
+    }
     const fog=hand?0:MIN(1,d*d*mist);
     let lamp=0;
     if(!hand&&lightOn&&mode==='play'&&d<27){
@@ -63,7 +69,7 @@ function canvasRenderer(canvasEl){
     }
     const lum=(light+lamp)*(1-fog);
     depth[k]=z;const n=k*4;
-    pix[n]=R*lum+fr*fog;pix[n+1]=G*lum+fg*fog;pix[n+2]=L*lum+fb*fog
+    pix[n]=R*lum+fr*fog+warm*(22+R*.36);pix[n+1]=G*lum+fg*fog+warm*(8+G*.14);pix[n+2]=L*lum+fb*fog+warm*2
    }
   }
  }
@@ -144,12 +150,38 @@ function canvasRenderer(canvasEl){
   lab=mode!=='menu'&&p.zone;day=mode==='menu'?1:1-.7*clamp((p.clock-185)/100);
   fr=lab?16:176*day;fg=lab?28:171*day;fb=lab?28:151*day;
   mist=lab?.0013:.00024;
-  if(!hand)skyFill();
+  heat=0;
+  if(!hand){
+   skyFill();
+   if(!lab&&flame.visible){fireEye.copy(lamp.position).applyMatrix4(camera.matrixWorldInverse);heat=lamp.intensity}
+  }
   sunV.set(.46,.79,-.67).transformDirection(camera.matrixWorldInverse);
   depth.fill(0);root.traverseVisible(visit)
  }
+ // Composite the same animated image as WebGL, testing each pixel against world depth.
+ let lastFire=-1,fireData;
+ const fireEye=new T.Vector3();
+ let heat=0;
+ function drawDrum(){
+  if(lab||!flame.visible)return;
+  v.copy(flame.position).applyMatrix4(camera.matrixWorldInverse);
+  const d=-v.z;if(d<=near)return;
+  const k=f/d,bw=flame.scale.x*k,bh=flame.scale.y*k,x=w*.5+v.x*k-bw*.5,y=h*.5-v.y*k-bh*.5;
+  const x0=MAX(0,Math.ceil(x)),x1=MIN(w,Math.ceil(x+bw)),y0=MAX(0,Math.ceil(y)),y1=MIN(h,Math.ceil(y+bh));
+  if(x1<=x0||y1<=y0)return;
+  if(lastFire!==fireFrame){fireData=fireCtx.getImageData(0,0,fireW,fireH).data;lastFire=fireFrame}
+  for(let j=y0;j<y1;j++){
+   const row=Math.floor((j-y)*fireH/bh)*fireW;
+   for(let i=x0;i<x1;i++){
+    const p0=j*w+i;if(depth[p0]>1/d)continue;
+    const s=4*(row+Math.floor((i-x)*fireW/bw)),alpha=fireData[s+3]/255;
+    if(!alpha)continue;
+    for(let b=0;b<3;b++){const at=p0*4+b;pix[at]+=(fireData[s+b]-pix[at])*alpha}
+   }
+  }
+ }
  function present(){
-  pass(scene,cam);
+  pass(scene,cam);drawDrum();
   if(mode!=='menu')pass(view,handsCam);
   ctx.putImageData(frame,0,0);
   if(mode!=='menu'&&flash.visible){
