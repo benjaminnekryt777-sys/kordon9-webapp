@@ -24,7 +24,7 @@ const key='kordon9.tp.solo.1', cfgkey=key+'.options';
 let safe=true;
 function read(k,d){try{let v=JSON.parse(localStorage.getItem(k));return v?Object.assign(d,v):d}catch{safe=false;return d}}
 function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{safe=false}}
-const fresh=()=>({charge:100,cells:1,jobs:[],closed:0,proof:0,measure:0,invite:-1,callIn:26,raid:{x:0,z:0,t:0,active:false},drop:{x:0,z:0,t:0,active:false},sent:-1,retry:0,nextFight:51,dead2:0,looted2:0,kit:-1,hp:100,armor:60,med:3,anti:2,cash:650,bag:[0,0,0,0,0,0],store:Array(16).fill(0),
+const fresh=()=>({signal:0,ending:0,relayTarget:-1,charge:100,cells:1,jobs:[],closed:0,proof:0,measure:0,invite:-1,callIn:26,raid:{x:0,z:0,t:0,active:false},drop:{x:0,z:0,t:0,active:false},sent:-1,retry:0,nextFight:51,dead2:0,looted2:0,kit:-1,hp:100,armor:60,med:3,anti:2,cash:650,bag:[0,0,0,0,0,0],store:Array(16).fill(0),
  supplies:[3,1,1,1,0,0,1,1],belt:[-1,-1],suit:0,owned:1,filter:0,boost:0,bleed:0,dose:0,caches:0,deck:false,entered:false,ammo:[48,105,22],clip:[8,30,2],dmg:[0,0,0],speed:[0,0,0],optic:[0,0,0],w:1,q:0,active:false,done:false,z:33,x:-7,yaw:.19,zone:0,dead:0,gone:0,looted:0,clock:30,time:0,kills:0,shots:0,hits:0,taken:0,falls:0,waves:0,finished:false,immune:0});
 const opt=read(cfgkey,{sound:true,fps:false,quality:1,touch:matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0,sens:1,ads:null,cap:120,buttons:1,help:true});
 let p=read(key,fresh()),existing=p.time>0||p.active||p.q>0||p.kit>=0,mode='menu',panel='',section=0,playing=false,booted=false,explore=false;
@@ -71,7 +71,7 @@ function stepNo(){
 }
 function logBook(){
  const n=stepNo();
- return '<h3>'+qnames[p.q]+'</h3><p>'+objective()+'</p>'+stagesLog.map((s,i)=>'<p>'+(i<n?'✓ ':i===n?'◆ ':'○ ')+(i+1)+' · '+s+'</p>').join('')+
+ return relayLog()+'<h3>'+qnames[p.q]+'</h3><p>'+objective()+'</p>'+stagesLog.map((s,i)=>'<p>'+(i<n?'✓ ':i===n?'◆ ':'○ ')+(i+1)+' · '+s+'</p>').join('')+
  ((p.caches&4)?'<h3>Запись с башни</h3><p>'+towerMessage+'</p>'+htmlBtn('Прослушать радиограмму','tape9'):'')+
  '<p>'+arts.map((s,i)=>s+' × '+p.bag[i]).join(' • ')+'</p>'+report()
 }
@@ -646,7 +646,7 @@ function createSky(){
  let noiseTex=tex(noiseCanvas,false);noiseTex.wrapS=noiseTex.wrapT=T.MirroredRepeatWrapping;
  sky=add(scene,new T.SphereGeometry(114,24,14),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{top:{value:C(0x45473c)},horizon:{value:C(0xbdb395)},sunDir:{value:V(.42,.23,-.88).normalize()},sunColor:{value:C(0xffc073)},map:{value:noiseTex},time:{value:0},power:{value:1}},
  vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'varying vec3 v;uniform vec3 horizon,top,sunColor,sunDir;uniform float time,power;uniform sampler2D map;void main(){vec3 n=normalize(v);float h=max(n.y,0.);vec2 uv=n.xz/(h+.125)*.162+vec2(.31+time*.001,.51);float f=texture2D(map,uv).r*.68+texture2D(map,uv*2.7).g*.23+texture2D(map,uv*6.2).b*.09;float d=length(n-sunDir);float a=smoothstep(.01,.29,h);vec3 c=mix(horizon,top,clamp(h*1.35,0.,1.));float cloud=smoothstep(.266,.745,f);c*=mix(1.,.43+cloud*1.32,a);c+=sunColor*power*(.31*exp(-d*2.7)+.39*exp(-d*12.))*(.32+cloud);gl_FragColor=vec4(c,1.); \n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'}));
+ fragmentShader:'varying vec3 v;uniform vec3 horizon,top,sunColor,sunDir;uniform float time,power;uniform sampler2D map;void main(){vec3 n=normalize(v);float h=max(n.y,0.);vec2 uv=n.xz/(h+.125)*.162+vec2(.31+time*.001,.51);float f=texture2D(map,uv).r*.68+texture2D(map,uv*2.7).g*.23+texture2D(map,uv*6.2).b*.09;float d=length(n-sunDir);float a=smoothstep(.01,.29,h);vec3 c=mix(horizon,top,clamp(h*1.35,0.,1.));float cloud=smoothstep(.266,.745,f);c*=mix(1.,.43+cloud*1.32,a);c+=sunColor*power*(3.8*(1.-smoothstep(.028,.036,d))+.72*exp(-d*7.))*(.4+cloud);c+=sunColor*power*(.31*exp(-d*2.7)+.39*exp(-d*12.))*(.32+cloud);gl_FragColor=vec4(c,1.); \n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'}));
  sky.renderOrder=10;
  // Faint silhouettes above the pylon line.
  for(let i=0;i<11;i++){let x=rr(-2,23),y=rr(10.3,14),z=rr(-22,-9);for(let j of [-1,1]){beam(x,y,z,x+j*.19,y+.105,z+.09,.025,0x211c14);beam(x+j*.19,y+.105,z+.09,x+j*.39,y+.06,z+.146,.014,0x211c14)}}
@@ -875,6 +875,120 @@ const northHUD=$('bearing').getContext('2d');
 const warningLamps=[];let weatherVane,sectorTick=-1;
 function sectorIndex(x,z){return clamp(3+Math.floor(x/100),0,5)+6*clamp(3+Math.floor(z/100),0,5)}
 function sectorName(x,z){const i=sectorIndex(x,z);return fieldNames[i%6]+(1+Math.floor(i/6))}
+// Последняя смена. Survey vertices in metres, clockwise on the PDA.
+// Ground, the rock curtain, supply drops and both navigation views share this outline.
+const rim=[
+ [184,0],[158,38],[215,91],[196,135],[277,209],[269,260],[218,285],[157,256],
+ [86,272],[48,211],[16,242],[0,292],[-38,268],[-68,189],[-118,250],[-190,269],
+ [-247,277],[-280,229],[-239,157],[-267,121],[-181,65],[-210,42],[-274,0],
+ [-247,-56],[-166,-71],[-207,-124],[-281,-198],[-267,-265],[-219,-281],
+ [-162,-256],[-96,-285],[-51,-204],[-18,-226],[0,-288],[38,-259],[77,-183],
+ [129,-254],[218,-276],[267,-253],[279,-209],[211,-141],[256,-122],[204,-75],[143,-28]
+];
+function inValley(x,z,r=0){
+ if(!Number.isFinite(x)||!Number.isFinite(z))return false;
+ if(abs(x)<126&&abs(z)<126&&r<10)return true;
+ let inside=false;
+ for(let j=rim.length-1,i=0;i<rim.length;j=i++){
+  const a=rim[j],b=rim[i],dx=b[0]-a[0],dz=b[1]-a[1],u=x-a[0],v=z-a[1];
+  if((a[1]>z)!==(b[1]>z)&&u<dx*v/dz)inside=!inside;
+  if(r){
+   const f=clamp((u*dx+v*dz)/(dx*dx+dz*dz)),ex=u-f*dx,ez=v-f*dz;
+   if(ex*ex+ez*ez<=r*r)return false
+  }
+ }
+ return inside
+}
+function escarpment(){
+ const verts=[],uv=[],idx=[],shade=[];
+ let length=0;
+ for(let i=0;i<rim.length;i++){
+  const a=rim[i],b=rim[(i+1)%rim.length],len=dist(...a,...b),steps=Math.ceil(len/5);
+  for(let k=0;k<steps;k++){
+   const x=a[0]+(b[0]-a[0])*k/steps,z=a[1]+(b[1]-a[1])*k/steps;
+   const h=12+6*sin(x*.056+z*.073)+rr(0,7),y=grade(x,z),j=verts.length/3;
+   for(const [scale,dy,tone] of [[1,-1,.29],[1.008,2+rr(0,1.3),.54],[1.06,h*.69,.46],[1.14,h,.75]]){
+    verts.push(x*scale,y+dy,z*scale);uv.push(length/5,dy/5);
+    shade.push(tone*.84,tone*.94,tone*.91)
+   }
+   if(j)for(let l=j;l<j+3;l++)idx.push(l-4,l,l+1,l-4,l+1,l-3);
+   length+=len/steps;
+   if(k%2===0)batch('rock','wall',0x635f50,x*1.014,y+.6,z*1.014,2.4,rr(2,5),2.3,.25,rr(0,PI),.2,false)
+  }
+ }
+ const j=verts.length/3;
+ for(let i=0;i<4;i++){verts.push(...verts.slice(3*i,3*i+3));shade.push(...shade.slice(3*i,3*i+3));uv.push(length/5,uv[2*i+1])}
+ for(let i=0;i<3;i++)idx.push(j+i-4,j+i,j+i+1,j+i-4,j+i+1,j+i-3);
+ const cliff=new T.BufferGeometry();
+ for(const [key,data,size] of [['position',verts,3],['uv',uv,2],['color',shade,3]])cliff.setAttribute(key,new T.Float32BufferAttribute(data,size));
+ cliff.setIndex(idx);cliff.computeVertexNormals();
+ // Keep the continuous skyline independent of the sector containing its origin.
+ const root=G();zones[0].add(root);
+ add(root,cliff,new T.MeshLambertMaterial({map:mat.wall.map,vertexColors:true,side:T.DoubleSide}),0,0,0)
+}
+const relays=[
+ [6.8,28,'Стоянка','03:11 • Лида','Коля, на КПП сказали, что колонна прошла. А я стою у шлагбаума и слышу, как ты просишь его поднять. Уже третий раз.'],
+ [-7,-104,'Северная развилка','03:14 • Водитель','Лид, я заглушил мотор. По рации всё ещё слышно, как он работает. На первом грузовике мой номер. За рулём никого.'],
+ [168,-104,'Каменный карман','03:17 • Х-9','Тест закончен. Петля держит шесть минут. По инструкции эфир стереть. Лида, если слышишь, выключи передатчик. Я уже дома.']
+];
+const relayGoals=relays.map(([x,z])=>({x,z:z+1.6}));
+const safePosts=relays.slice(1).map(([x,z])=>({x,z:z-2.7}));
+function relaySites(){
+ const original=seed;seed=60914;zi=0;zone=zones[0];
+ escarpment();
+ // One instanced draw for diffuse occlusion, including the low-power preset.
+ mat.contact=plain(0x0b1112,{map:glowTex,transparent:true,opacity:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+ for(const b of collisions[0]){
+  const w=b.r-b.l,d=b.s-b.n;
+  if(b.h<.75||w>14||d>14||grade(b.x,b.z)!==0)continue;
+  batch('plane','contact',0xffffff,b.x,.032,b.z,w*1.6+2.3,d*1.6+2.3,1,-PI/2,0,0,false)
+ }
+ for(let i=0;i<3;i++){
+  const [x,z,name]=relays[i];
+  marker(x,z,'relay','Радиопост 0'+(i+1)+' • запись',2.8).i=i;
+  batch('plane','contact',0xffffff,x,.034,z,4,3.8,1,-PI/2,0,0,false);
+  if(i)batch('plane','contact',0xffffff,x,.03,z-2.5,12,12,1,-PI/2,0,0,false);
+  wall(x,z,1.38,.88,1.65,0x76807b,'rust');
+  box(x,1.69,z,1.6,.09,1.04,0x5d6260,'rust');
+  for(const a of [-1,1]){
+   pole(x+a*.54,3.55,z,.054,3.8,0xb36a35,'rust');
+   for(let j=0;j<4;j++)beam(x+a*.54,1.7+j*.89,z,x-a*.54,2.59+j*.89,z,.026,0x939789);
+   for(let j=0;j<5;j++)box(x,.42+j*.075,z+a*.446,.91,.028,.03,0x161e23);
+   sign(x,1.25,z+a*.451,1.23,.42,'РП–0'+(i+1),'#222521','#ffb04e',a<0?PI:0)
+  }
+  pole(x,5.75,z,.035,2.4,0x989d9e);
+  for(let k=0;k<3;k++)box(x,5.45+k*.45,z,2.4-k*.53,.045,.045,0x343432);
+  bulb(x,6.97,z,2.4,0xff6031);
+  if(i){
+   wall(x-3,z-3,.6,6,2.4,0x848782);
+   wall(x,z-5.8,5.5,.5,2.4,0x94948b);
+   for(let k=0;k<5;k++)box(x-2.4+k*1.1,2.55,z-5.8,.1,.38,.1,0x573922,'rust');
+   sign(x,1.68,z-5.53,4,.79,name.toUpperCase());
+   box(x,2.9,z-2.65,6.9,.13,6.8,0x694234,'rust',0,.055);
+   pole(x+2.9,1.4,z+.4,.09,2.8,0x994833,'rust');barrier(x+2.9,z+.4,.19,.19,2.8);
+   bulb(x,2.59,z-3,3,0xffbd63)
+  }
+ }
+ seed=original
+}
+function relayLog(){
+ let s='<div class="dispatch"><h3>148.60 МГц　/　Последняя смена</h3>';
+ for(let i=0;i<3;i++){
+  const [x,z,n,who,note]=relays[i];
+  s+='<p><b>0'+(i+1)+'　'+n+' · '+sectorName(x,z)+'</b><br>'+((p.signal>>i)&1?who+'<br>«'+note+'»':'Найти мачту с красным огнём · X '+x+' / Z '+z)+'</p>';
+  if(mode==='play'&&!p.zone&&!(p.signal&(1<<i)))s+=htmlBtn(p.relayTarget===i?'Снять метку':'Вести к посту 0'+(i+1),'tuneRelay'+i,Math.round(dist(x,z,p.x,p.z))+' м')
+ }
+ if(p.ending)s+='<p>'+ (p.ending===1?'Лида разомкнула цепь. В первый раз за ночь на частоте слышен только ветер. Получено две аптечки.':'Торговец спрятал кассету и отсчитал 650 ₽. Из запертого ящика донеслось «Лид, подними шлагбаум».')+'</p>';
+ else if(p.signal===7&&mode==='play')s+=htmlBtn('Отключить петлю','silence','2 аптечки')+htmlBtn('Передать запись торговцу','sellTape','650 ₽');
+ return s+'</div>'
+}
+function relayPins(c){
+ for(let i=0;i<3;i++){
+  const x=relays[i][0],z=relays[i][1];c.fillStyle=p.signal&(1<<i)?'#90a394':'#78ede1';
+  c.beginPath();c.arc(x,z,6,0,TAU);c.fill();c.fillStyle='#122524';c.font='bold 10px monospace';c.textAlign='center';c.fillText(i+1,x,z+3.5)
+ }
+}
+
 function grade(x,z){
  const hill=clamp((48-dist(x,z,-241,-243))/28),pit=clamp((46-dist(x,z,-232,235))/27);
  return 9*hill*hill*(3-2*hill)-4*pit*pit*(3-2*pit)
@@ -886,14 +1000,21 @@ function makeTerrain(){
   g.updateMatrixWorld=visibleMatrices;g.matrixAutoUpdate=false;zones[0].add(g);
   tiles.push({g,cx,cz});
   const sloped=cx===-250&&abs(cz)===250;
-  const mesh=new T.PlaneGeometry(100,100,sloped?40:1,sloped?40:1);
+  const mesh=new T.PlaneGeometry(100,100,sloped?40:16,sloped?40:16);
   mesh.rotateX(-PI/2);const pos=mesh.attributes.position;
   for(let k=0;k<pos.count;k++)pos.setY(k,grade(cx+pos.getX(k),cz+pos.getZ(k)));
+  const tint=new Float32Array(pos.count*3);
+  for(let k=0;k<pos.count;k++){
+   const x=cx+pos.getX(k),z=cz+pos.getZ(k),moss=.5+.24*sin(.17*x+.11*z)+.26*cos(.32*z-.08*x);
+   const v=.69+.21*sin(.61*x)*cos(.48*z)+.08*cos(.12*x+.2*z);
+   tint[k*3]=v*(1.16-.37*moss);tint[k*3+1]=v*(.83+.24*moss);tint[k*3+2]=v*.77
+  }
+  mesh.setAttribute('color',new T.BufferAttribute(tint,3));mat.earth.vertexColors=true;
   mesh.computeVertexNormals();add(g,mesh,mat.earth,cx,0,cz).receiveShadow=true;
   if(abs(cx)<100&&abs(cz)<100)continue;
   for(let n=0;n<310;n++){
    const x=cx+rr(-50,50),z=cz+rr(-50,50);
-   if(abs(x-1)<6||abs(z)<4||abs(x+241)<54&&abs(z+243)<54||abs(x+232)<54&&abs(z-235)<54||
+   if(dist(x,z,168,-104)<10||dist(x,z,-7,-104)<7||abs(x-1)<6||abs(z)<4||abs(x+241)<54&&abs(z+243)<54||abs(x+232)<54&&abs(z-235)<54||
      abs(x-235)<24&&abs(abs(z)-233)<23||abs(z+235)<3&&abs(x)<242||abs(z-231)<3&&abs(x)<240)continue;
    if(n<48)tree(x,z,rr(6.7,17));
    else if(n%7===0)batch('rock','wall',0x716951,x,.1,z,.7,.43,.69,0,rr(0,3),0,false);
@@ -1192,7 +1313,7 @@ function placeEvents(){
 function dispatch(evt,air){
  for(let j=0;j<48;j++){
   const r=air?rr(15,35):rr(43,69),a=rr(0,TAU),x=p.x+r*sin(a),z=p.z+r*cos(a);
-  if(abs(x)>289||abs(z)>289||!air&&abs(grade(x,z))>.001||solid(x,z,air?2:7))continue;
+  if(!inValley(x,z,air?3:8)||!air&&abs(grade(x,z))>.001||solid(x,z,air?2:7))continue;
   evt.x=x;evt.z=z;evt.active=true;evt.t=air?10:12;
   if(air)p.sent=p.waves;else p.nextFight=rr(95,154);
   placeEvents();save();notify(air?'148.60 • Сброс аварийного контейнера':'148.60 • Стрельба в секторе, отмечаю на карте',5);return true
@@ -1260,6 +1381,7 @@ function fieldMap(){
   const a=navPoint(i);if(!a)continue;c.strokeStyle=navInk[i];c.lineWidth=3;
   c.save();c.translate(500+a.x*s,233+a.z*s);c.rotate(PI/4);c.strokeRect(-8-i,-8-i,16+i*2,16+i*2);c.restore()
  }
+ c.save();c.translate(500,233);c.scale(s,s);relayPins(c);c.restore();
  c.textAlign='left';c.fillStyle='#a5d595';if(!narrow)c.fillText('Вы • '+sectorName(p.x,p.z)+'    /    100 м',12,433);
  c.save();c.translate(500+p.x*s,233+p.z*s);c.rotate(p.yaw);c.beginPath();c.moveTo(0,-11);c.lineTo(7,7);c.lineTo(0,4);c.lineTo(-7,7);c.fill();c.restore()
 }
@@ -1319,7 +1441,7 @@ function finishOutdoors(){
  seed=state
 }
 function clearTree(x,z){
- if(abs(x-1)<7||abs(x-67)<4&&z>-48&&z<69)return false;
+ if(dist(x,z,-7,-104)<7||abs(x-1)<7||abs(x-67)<4&&z>-48&&z<69)return false;
  for(const a of landmarks)if(dist(a[0],a[1],x,z)<12)return false;
  return true
 }
@@ -1571,7 +1693,7 @@ function surfaceWorld(){
  for(let i=-42;i<63;i+=4){if(rnd()>.25)box(1,.021,i,.12,.006,2.1,0x9e946d,'flat',0,0,0,false);for(let j of [-1,1])box(1+j*3.96,.021,i,.09,.006,3.97,0x918865,'flat',0,0,0,false)}
  for(let i=0;i<370;i++){let x=rr(-56,56),z=rr(-64,62);if(abs(x-1)<4.4)continue;let w=rr(.09,.45);batch('rock','wall',0x797764,x,.04,z,w,w*.57,w*.9,rr(0,3),0,rr(0,3),false)}
  for(let i=0;i<960;i++){let x=rr(-60,60),z=rr(-65,58);if(abs(x-1)<4.5||dist(x,z,-8,32)<9||dist(x,z,31,-12)<12)continue;grass(x,z,rr(.22,.85))}
- for(let i=0;i<175;i++){let x=rr(-58,58),z=rr(-63,58);if(abs(x-1)<7||dist(x,z,-8,32)<9)continue;grass(x,z,rr(.55,1.42),true)}
+ for(let i=0;i<175;i++){let x=rr(-58,58),z=rr(-63,58);if(dist(x,z,6.8,28)<4||abs(x-1)<7||dist(x,z,-8,32)<9)continue;grass(x,z,rr(.55,1.42),true)}
  for(let i=0;i<175;i++){let a=rr(0,TAU),r=rr(58,98);let x=cos(a)*r,z=sin(a)*r,h=rr(9,24);if(clearTree(x,z))tree(x,z,h)}
  for(let i=0;i<90;i++){let x=rr(-52,50),z=rr(-53,51);if(abs(x-1)<14||z>10&&x>-32&&x<43||dist(x,z,-9,32)<12||dist(x,z,31,-12)<15)continue;tree(x,z,rr(5,14))}
  for(let i=0;i<35;i++)tree(rr(-42,-23),rr(-11,15),rr(6,16));
@@ -2048,7 +2170,8 @@ function indexWalls(){
  }
 }
 function solid(x,z,r,y=.12){
- let arr=buckets[p.zone][cellAt(x,z)]||collisions[p.zone];
+ if(!p.zone&&!inValley(x,z,r))return true;
+ let arr=(r<=3&&buckets[p.zone][cellAt(x,z)])||collisions[p.zone];
  for(let i=0;i<arr.length;i++){let b=arr[i];if(b.h>y&&x>b.l-r&&x<b.r+r&&z>b.n-r&&z<b.s+r)return true}
  return false
 }
@@ -2058,7 +2181,7 @@ function slide(e,dx,dz,r=.33,ht=.1){
  if(zz>(p.zone?-26.31:NORTH)&&zz<(p.zone?26.35:EDGE)&&!solid(e.x,zz,r,ht))e.z=zz
 }
 function rayWall(x,y,z,dx,dy,dz,max){
- let arr=max<=2.5?buckets[p.zone][cellAt(x,z)]:collisions[p.zone],ix=1/(dx||1e-8),iz=1/(dz||1e-8);
+ let arr=(max<=2.5&&buckets[p.zone][cellAt(x,z)])||collisions[p.zone],ix=1/(dx||1e-8),iz=1/(dz||1e-8);
  for(let i=0;i<arr.length;i++){let b=arr[i],xl=(b.l-x)*ix,xr=(b.r-x)*ix,zn=(b.n-z)*iz,zs=(b.s-z)*iz;
  let enter=xl<xr?xl:xr,leave=xl>xr?xl:xr;
  const nearZ=zn<zs?zn:zs,farZ=zn>zs?zn:zs;
@@ -2891,7 +3014,7 @@ function damage(n,armor=false){
  if(p.hp<=0){p.falls++;if(inFrame){playing=false;pendingDeath=true}else openPanel('death')}
 }
 function nearCamp(){return abs(p.x+9)<5&&abs(p.z-33)<4.56}
-function covered(){return abs(p.x+250)<3.35&&abs(p.z+246)<3.3||abs(p.x-235)<9.2&&abs(p.z+235)<6.2||abs(p.x-235)<14.8&&abs(p.z-236)<1.2||!!p.zone||nearCamp()||(abs(p.x-8)<3.9&&abs(p.z-7.9)<2.78)}
+function covered(){for(let i=0;i<safePosts.length;i++){const a=safePosts[i];if(abs(p.x-a.x)<3&&abs(p.z-a.z)<3)return true}return abs(p.x+250)<3.35&&abs(p.z+246)<3.3||abs(p.x-235)<9.2&&abs(p.z+235)<6.2||abs(p.x-235)<14.8&&abs(p.z-236)<1.2||!!p.zone||nearCamp()||(abs(p.x-8)<3.9&&abs(p.z-7.9)<2.78)}
 function scan(dt){
  let nearestA=Infinity;nearest=90;nearHazard=null;clickT-=dt;
  for(let i=0;i<artifacts.length;i++){const a=artifacts[i];
@@ -2929,7 +3052,7 @@ function scan(dt){
 
 
 let stationPos={x:-9,z:30.3},boxPos={x:7.9,z:7.12},gatePos={x:31,z:-10},tapePos={x:1,z:-41.8},dataPos={x:0,z:-22.6},exitPos={x:0,z:24.83},goal=stationPos;
-const refuge=[boxPos,stationPos,gatePos,{x:-250,z:-246},{x:235,z:-233},{x:233,z:236}];
+const refuge=[...safePosts,boxPos,stationPos,gatePos,{x:-250,z:-246},{x:235,z:-233},{x:233,z:236}];
 function save(){if(inFrame){pendingSave=true;return}if(p.hp>0){
  if(climb)put(key,{...p,x:TX,z:TZ+(p.deck?2.54:3.72)});else put(key,p)
  }}
@@ -2945,6 +3068,7 @@ function objective(){
   for(let i=0;i<refuge.length;i++){const a=refuge[i],d=dist(a.x,a.z,p.x,p.z);if(d<close){goal=a;close=d}}
   return 'Укрыться под крышей или в Х-9'
  }
+ if(relayGoals[p.relayTarget]){goal=relayGoals[p.relayTarget];return 'Последняя смена • '+relays[p.relayTarget][2]}
  if(p.q>3){goal=null;return 'Исследуйте сектор • КПК по радару'}
  if(!p.active)return 'Подойти к терминалу на стоянке';
  if(p.done)return 'Вернуться к торговцу';
@@ -2971,6 +3095,7 @@ function act(){
  if(!playing)return;let a=findAction();
  if(!a){if(covered()&&wave>0)notify('Укрытие надёжно');else if(nearHazard)notify('Бросьте болт в центр аномалии');else notify('Подойдите ближе',1);return}
  let t=a.id,i=a.i;
+ if(t==='relay'){if(p.relayTarget===i)p.relayTarget=-1;p.signal|=1<<i;play('pick');save();return openPanel('guide',1)}
  if(t==='blackbox'){if(!tasked(6))return notify('Самописец • заказ на доске у торговца');return proof(6)}
  if(t==='eventLoot'){
   (i?p.drop:p.raid).active=false;placeEvents();
@@ -3059,7 +3184,7 @@ function renderPanel(){
  if(section===4&&mode==='play')s=packPanel();
  if(section===5&&mode==='play')s=board(false);
  if(!section)s='<div class="stage"><b>'+MIN(7,stepNo()+1)+' / 7 · '+qnames[q]+'</b> '+objective()+'</div><canvas id="map" width="1000" height="455"></canvas><div class="legend">◆ Цель　▲ Вы　•　Север сверху　•　X '+p.x.toFixed(1)+'　Z '+p.z.toFixed(1)+'</div>';
- if(!section)s+=(p.zone?'':siteNames)+(mode==='play'?board(false):'');
+ if(!section)s+=(p.zone?'':'<p class="freq">● 1–3　Радиопосты · Последняя смена　/　КПК → Журнал</p>'+siteNames)+(mode==='play'?board(false):'');
  if(section===1)s=logBook()+"<details><summary style=\"cursor:pointer;color:#ecd6a5;padding:12px 0\">Модели CC0 · 26 файлов</summary><p>Quaternius · Kenney · Poly Haven и авторы из титров</p><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/quaternius-toonshootergamekit/models/ak/ak.glb\" target=\"_blank\" rel=\"noopener noreferrer\">ak.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/polyhaven-industrial-containers/models/barrel_03/barrel_03.glb\" target=\"_blank\" rel=\"noopener noreferrer\">barrel_03.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/kenney-survival-kit/models/bedroll_packed/bedroll_packed.glb\" target=\"_blank\" rel=\"noopener noreferrer\">bedroll_packed.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/kenney-survival-kit/models/box_large_open/box_large_open.glb\" target=\"_blank\" rel=\"noopener noreferrer\">box_large_open.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/characters_german_shepherd/characters_german_shepherd.glb\" target=\"_blank\" rel=\"noopener noreferrer\">characters_german_shepherd.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/characters_matt_single_weapon/characters_matt_single_weapon.glb\" target=\"_blank\" rel=\"noopener noreferrer\">characters_matt_single_weapon.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/characters_sam_single_weapon/characters_sam_single_weapon.glb\" target=\"_blank\" rel=\"noopener noreferrer\">characters_sam_single_weapon.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/characters_shaun_single_weapon/characters_shaun_single_weapon.glb\" target=\"_blank\" rel=\"noopener noreferrer\">characters_shaun_single_weapon.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/chest/chest.glb\" target=\"_blank\" rel=\"noopener noreferrer\">chest.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/quaternius-toonshootergamekit/models/debris_broken_car/debris_broken_car.glb\" target=\"_blank\" rel=\"noopener noreferrer\">debris_broken_car.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/polyhaven-industrial-containers/models/industrial_wall_lamp/industrial_wall_lamp.glb\" target=\"_blank\" rel=\"noopener noreferrer\">industrial_wall_lamp.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/9cfd381e85fd7903ac1bbe6d7cc5aeb16a085ddb/packs/kenney-factory-kit/models/lever_double/lever_double.glb\" target=\"_blank\" rel=\"noopener noreferrer\">lever_double.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/pallet_broken/pallet_broken.glb\" target=\"_blank\" rel=\"noopener noreferrer\">pallet_broken.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/9cfd381e85fd7903ac1bbe6d7cc5aeb16a085ddb/packs/kenney-factory-kit/models/pipe_large_valve/pipe_large_valve.glb\" target=\"_blank\" rel=\"noopener noreferrer\">pipe_large_valve.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/pistol/pistol.glb\" target=\"_blank\" rel=\"noopener noreferrer\">pistol.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/77343cac874f06b73d16ad0063339df7c9ca254c/packs/kenney-furniture-kit/models/radio/radio.glb\" target=\"_blank\" rel=\"noopener noreferrer\">radio.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/rifle/rifle.glb\" target=\"_blank\" rel=\"noopener noreferrer\">rifle.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/shotgun/shotgun.glb\" target=\"_blank\" rel=\"noopener noreferrer\">shotgun.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/6eff5b79357bff6bf9b578f7a50b29d8cb42ed74/packs/polyhaven-industrial-containers/models/utility_box_01/utility_box_01.glb\" target=\"_blank\" rel=\"noopener noreferrer\">utility_box_01.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/vehicle_pickup/vehicle_pickup.glb\" target=\"_blank\" rel=\"noopener noreferrer\">vehicle_pickup.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/vehicle_truck/vehicle_truck.glb\" target=\"_blank\" rel=\"noopener noreferrer\">vehicle_truck.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/77343cac874f06b73d16ad0063339df7c9ca254c/packs/polyhaven-maritime-structures/models/vintage_flashlight/vintage_flashlight.glb\" target=\"_blank\" rel=\"noopener noreferrer\">vintage_flashlight.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/water_tower/water_tower.glb\" target=\"_blank\" rel=\"noopener noreferrer\">water_tower.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/zombie_basic/zombie_basic.glb\" target=\"_blank\" rel=\"noopener noreferrer\">zombie_basic.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/zombie_chubby/zombie_chubby.glb\" target=\"_blank\" rel=\"noopener noreferrer\">zombie_chubby.glb</a><a style=\"color:#e4b974;display:block;padding:7px\" href=\"https://raw.githubusercontent.com/Papyszoo/CC0-Public-Domain-Models/1be37e9207da9638286896439ddfb5a2f16475c9/packs/quaternius-zombieapocalypsekit/models/zombie_ribcage/zombie_ribcage.glb\" target=\"_blank\" rel=\"noopener noreferrer\">zombie_ribcage.glb</a></details>";
  if(section===2)s='<h3>Оружие</h3><p>Под навесом слева от торговца есть верстак. Улучшения также доступны при торговле. Шаги слышны на металле, асфальте и в траве.</p><h3>Замеры FPS</h3><p>F3 или счётчик FPS в настройках. ↑ показывает самый долгий кадр за интервал. Внизу указано время работы процессора в мс. GL включает отправку команд отрисовки, видеокарта выполняет их асинхронно.</p><h3>Телефон</h3><p>Слева движение, сильнее вперёд — бег. Справа обзор. Удерживайте огонь и ведите палец. Ладонь — действие, мишень — оптика, волны — детектор, стрелка вверх — прыжок. Кнопка фонаря над прицелом включает свет. Коснитесь боезапаса для смены ствола, радара для карты.</p><h3>Компьютер</h3><p>WASD — движение, Shift — бег, пробел — прыжок. Мышь — обзор, левая кнопка — огонь, правая — прицел. 1–3 — оружие, R — перезарядка, Q — болт, Tab — детектор, E — действие. 4 — бинт, 5 — армейская аптечка, 6 — энергетик, I — рюкзак, H — аптечка, X — антирад, M — карта, F — фонарик, F3 — FPS, Esc — пауза.</p>';
  if(section===3)s='<h3>Аномалии</h3><p>Трамплин отбрасывает и снимает 28 HP. Электра оглушает и снимает 35 HP. Жарка снимает 24 HP и обжигает ещё 3 секунды. Цельтесь болтом в середину с 6–10 метров. После разрядки есть 3,5 секунды для прохода.</p><h3>Укрытия</h3><p>При выбросе бегите под навес КПП, на стоянку или в Х-9. Под крышей защита включается автоматически. В бункере принимайте антирад. Если заблудились, через паузу можно вернуться на стоянку.</p>'
@@ -3086,12 +3211,20 @@ function returnMenu(){
 }
 function begin(){
  if(!booted)return;
- if(!p.zone&&!p.deck&&solid(p.x,p.z,.305,.12)){p.x=-7;p.z=33;p.yaw=.19}
+ if(!p.zone&&!p.deck&&solid(p.x,p.z,.31,.12+grade(p.x,p.z))){p.x=-7;p.z=33;p.yaw=.19}
  startAudio();mode='play';playing=true;existing=true;p.finished=false;show('home',false);show('hud',true);show('panel',false);panel='';orientation();syncZone();lock();hud();notify(p.zone?'Лаборатория Х-9':p.time<2?'Терминал слева у навеса  •  '+(opt.touch?'ладонь':'E'):'Тихая полоса',3.3)
 }
 function cmd(a){
  const prevScroll=$('body').scrollTop;
  const i=+a.slice(-1),q=p.q;let message='';
+ if(/^tuneRelay[0-2]$/.test(a)&&panel==='guide'&&mode==='play'){
+  p.relayTarget=p.relayTarget===i?-1:i;save();resume();return
+ }
+ if((a==='silence'||a==='sellTape')&&mode==='play'&&panel==='guide'&&p.signal===7&&!p.ending){
+  p.ending=a==='silence'?1:2;
+  if(p.ending===1)p.med+=2;else p.cash+=650;
+  play('pick');save();renderPanel();return
+ }
  if(a==='report')return K9.report();
  if(a==='contracts')return openPanel('guide',5);
  if(/^(take|cash|skip)Job[0-6]$/.test(a))return changeJob(a.slice(0,-1),i);
@@ -3156,17 +3289,19 @@ $('close').onclick=resume;$('go').onclick=()=>existing?begin():openPanel('prep')
 let radar=$('radar').getContext('2d',{willReadFrequently:true}),frames=0,totalDt=0,fps=0,ms=0,wave=0,savedAt=0,menuAge=0,prevGoal=0;
 const radarScale=4.7/1.8;
 function surfacePlan(c){
+ c.save();c.beginPath();for(const [x,z] of rim)c.lineTo(x,z);c.closePath();
+ c.fillStyle='#283e36';c.fill();c.strokeStyle='#c48d46';c.lineWidth=2;c.stroke();c.clip();
  c.fillStyle='#414636';c.fillRect(-3.25,NORTH,8.5,EDGE-NORTH);
  c.fillRect(-204,-245,200,4);c.fillRect(-204,233,200,4);c.fillRect(4,-237,200,4);c.fillRect(4,229,200,4);
  c.fillStyle='#344c44';c.fillRect(20,-8,20,16);
  c.fillRect(-81,-19,24,15);c.beginPath();c.ellipse(-31,2,12,12,0,0,TAU);c.fill();
  c.fillStyle='#706b51';c.fillRect(-62,-41,124,2);c.strokeStyle='#c48d46';c.lineWidth=.85;c.strokeRect(16,12,24,26);
  c.fillRect(66.22,-45,.56,111);c.fillRect(67.78,-45,.56,111);
- c.strokeStyle='#878663';c.lineWidth=.48;c.strokeRect(-EDGE,NORTH,EDGE*2,EDGE-NORTH);
+ c.restore()
 }
 function drawMap(){
  if(!p.zone)return fieldMap();
- const c=$('map').getContext('2d');c.fillStyle='#1b211a';c.fillRect(0,0,1000,455);c.save();c.translate(500,p.zone?223:220);
+ const mapEl=$('map');mapEl.className='';mapEl.width=1000;const c=mapEl.getContext('2d');c.fillStyle='#1b211a';c.fillRect(0,0,1000,455);c.save();c.translate(500,p.zone?223:220);
  const sx=p.zone?7.4:418/(EDGE-NORTH),sz=sx;
  c.strokeStyle='#343f2f';c.lineWidth=1;for(let i=-500;i<520;i+=28){c.beginPath();c.moveTo(i,-225);c.lineTo(i,245);c.moveTo(-510,i);c.lineTo(520,i);c.stroke()}
  if(!p.zone){c.save();c.scale(sx,sz);surfacePlan(c);c.restore()}
@@ -3199,6 +3334,7 @@ function drawRadar(){
  c.rotate(-p.yaw);let sc=p.zone?6.6:radarScale;c.save();c.scale(sc,sc);c.translate(-p.x,-p.z);
  const half=135/sc;
  const k0=p.zone?4:2,o=p.zone?100:350;c.drawImage(survey[p.zone],(o+p.x-half)*k0,(o+p.z-half)*k0,2*k0*half,2*k0*half,p.x-half,p.z-half,2*half,2*half);
+ if(!p.zone)relayPins(c);
  c.restore();
  for(let e of enemies)if(e.hp>0&&e.zi===p.zone&&dist(e.x,e.z,p.x,p.z)<20){c.fillStyle='#ef7649';c.beginPath();c.arc((e.x-p.x)*sc,(e.z-p.z)*sc,6,0,TAU);c.fill()}
  c.fillStyle='#e2d7b4';c.font='bold 23px monospace';c.textAlign='center';c.fillText('С',0,-102);
@@ -3352,7 +3488,7 @@ function fogNow(){
  sun.intensity=lab?0:1.17-dark*.47+storm*.85;
  uniforms.horizon.value.copy(fog.color).multiplyScalar(2.28-dark*.83);
  uniforms.top.value.copy(cloudDay).lerp(cloudDusk,evening).lerp(cloudNight,dark).lerp(red,storm);
- uniforms.power.value=.47+.28*evening-.66*dark;
+ uniforms.power.value=.65+.35*evening-.93*dark;
  uniforms.sunColor.value.copy(daylight).lerp(moonc,dark).lerp(red,storm);
  uniforms.sunDir.value.set(menu?.72:.48,.34-evening*.19,-.93).normalize();
  roomLight.intensity=lab?2.45:0;
@@ -3405,7 +3541,7 @@ function tickLights(dt){
  if(shadowX===999||lightsFrame>=6&&(dx*dx+dz*dz>16||shadowDirty||enemyNear&&lightsFrame>=12)){
   lightsFrame=0;
   shadowX=Math.round(cam.position.x*2)*.5;shadowZ=Math.round(cam.position.z*2)*.5;
-  sun.position.set(shadowX+18,18,shadowZ-25);sun.target.position.set(shadowX,0,shadowZ);
+  sun.position.set(shadowX+14,17+floorY,shadowZ-26);sun.target.position.set(shadowX,floorY,shadowZ);
   renderer.shadowMap.needsUpdate=true;shadowDirty=false
  }
 }
@@ -3563,8 +3699,8 @@ async function boot(){
   T=window.THREE;
   if(!T)throw Error('Three.js не загрузился. Повторите запуск в Chrome.');
   if(T.ColorManagement)T.ColorManagement.legacyMode=false;
-  progress(10);await repaint();v1=V();v2=V();v3=V();obj=new T.Object3D();tmpColor=C(0);white=C(0x8e9385);daylight=C(0xbfa980);moonc=C(0x465b57);labColor=C(0x0d120f);gray=C(0x666b5e);red=C(0x972d22);night=C(0x101512);dusk=C(0x56473a);
-  cloudDay=C(0x73717e);cloudDusk=C(0x51474c);cloudNight=C(0x16252c);
+  progress(10);await repaint();v1=V();v2=V();v3=V();obj=new T.Object3D();tmpColor=C(0);white=C(0x99acb4);daylight=C(0xffbb78);moonc=C(0x527392);labColor=C(0x091b1e);gray=C(0x807d70);red=C(0x972d22);night=C(0x101512);dusk=C(0x56473a);
+  cloudDay=C(0x38596b);cloudDusk=C(0x704450);cloudNight=C(0x16252c);
   renderer=makeRenderer();
  }catch(e){
   txt('ready', 'СБОЙ СТАРТА: ' + (e && e.message ? e.message : e));
@@ -3573,9 +3709,9 @@ async function boot(){
  progress(20);await repaint();
  scene=new T.Scene();scene.background=gray.clone();scene.fog=new T.FogExp2(0x666b5e,.012);view=new T.Scene();
  cam=new T.PerspectiveCamera(74,innerWidth/innerHeight,.055,126);zones=[G(),G()];scene.add(...zones);
- hemi=new T.HemisphereLight(0x8e9385,0x363026,1);sun=new T.DirectionalLight(0xbfa980,1.28);sun.castShadow=true;sun.shadow.mapSize.set(512,512);Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:3,far:61});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00043;sun.shadow.normalBias=.038;
- scene.add(hemi,sun,sun.target);lamp=new T.PointLight(0xd96520,2.45,7);lamp.position.set(-5,1.57,30);zones[0].add(lamp);
- let sodium=new T.PointLight(0xdc8e32,3.85,10.6);sodium.position.set(6.7,2.55,9.9);zones[0].add(sodium);roomLight=new T.PointLight(0x9ea36b,2.85,10);torch=new T.PointLight(0xffe6c6,.4,10);lamp.castShadow=sodium.castShadow=roomLight.castShadow=torch.castShadow=false;
+ hemi=new T.HemisphereLight(0x8e9385,0x363026,1);sun=new T.DirectionalLight(0xbfa980,1.28);sun.castShadow=true;sun.shadow.mapSize.set(768,768);Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:3,far:61});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00043;sun.shadow.normalBias=.038;
+ scene.add(hemi,sun,sun.target);lamp=new T.PointLight(0xff7229,2.45,8);lamp.position.set(-5,1.57,30);zones[0].add(lamp);
+ let sodium=new T.PointLight(0xdc8e32,3.85,10.6);sodium.position.set(6.7,2.55,9.9);zones[0].add(sodium);roomLight=new T.PointLight(0x93d4cc,2.85,10);torch=new T.PointLight(0xffe6c6,.4,10);lamp.castShadow=sodium.castShadow=roomLight.castShadow=torch.castShadow=false;
  zones[1].add(roomLight);scene.add(torch);
  const arcPoints=[];for(let i=0;i<8;i++)arcPoints.push(V(rr(-.2,.2),i*.22,rr(-.16,.16)));
  geo={up:V(0,1,0),box:new T.BoxGeometry(),rod:new T.CylinderGeometry(1,1,1,8),wire:new T.CylinderGeometry(1,1,1,5,1,true),tube:new T.CylinderGeometry(1,1,1,16),plane:new T.PlaneGeometry(),disc:new T.CircleGeometry(1,12),ring:new T.TorusGeometry(1,.031,5,32),rock:new T.DodecahedronGeometry(1),flare:new T.ConeGeometry(1,1,6),ball:new T.SphereGeometry(1,12,8),arc:new T.TubeGeometry(new T.CatmullRomCurve3(arcPoints),14,.025,4,false)};
@@ -3591,7 +3727,7 @@ async function boot(){
   try{prefabs[id]=await limited(binary(files[n]).then(buf=>loader.parseAsync(buf,'assets/')),7500,null)}catch{prefabs[id]=null}
   progress(24+51*(++done/names.length))
  };
- let maps=Promise.all([surface('asphalt_02',0xb7ad94,'#554f47'),surface('brown_mud_leaves_01',0x9e9b8a,'#69624a'),surface('concrete_wall_008',0xf3eddd,'#b3ac91'),surface('rusty_metal_02',0xe8c292,'#965b35',.46)]);
+ let maps=Promise.all([surface('asphalt_02',0x919ba0,'#554f47'),surface('brown_mud_leaves_01',0x9e9b8a,'#69624a'),surface('concrete_wall_008',0xf3eddd,'#b3ac91'),surface('rusty_metal_02',0xf0ac76,'#965b35',.46)]);
  let cursor=0;
  async function loadNext(){while(cursor<names.length)await loadAsset(names[cursor++])}
  await Promise.all([loadNext(),loadNext(),loadNext(),loadNext()]);[mat.asphalt,mat.earth,mat.wall,mat.rust]=await maps;
@@ -3606,7 +3742,9 @@ async function boot(){
   })
  }
  if(document.fonts)await limited(document.fonts.ready,1500,null);
- const soundPack=decodePack();progress(77);await repaint();surfaceWorld();outerSector();makeTerrain();makeEvents();bunker();hazards();finishBatches();indexWalls();chartSectors();
+ const soundPack=decodePack();progress(77);await repaint();surfaceWorld();outerSector();makeTerrain();relaySites();
+ for(const ev of [p.raid,p.drop])if(ev.active&&!inValley(ev.x,ev.z,ev===p.raid?8:3)){ev.active=false;ev.t=0;if(ev===p.drop)p.sent=-1}
+ makeEvents();bunker();hazards();finishBatches();indexWalls();chartSectors();
  for(const child of zones[0].children.slice()){
   if((child.isMesh&&!child.isInstancedMesh||child.isSprite)&&child!==flame){
    const v=child.position;tiles[sectorIndex(v.x,v.z)].g.add(child)

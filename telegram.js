@@ -50,7 +50,7 @@ window.K9=(()=>{
   }
   async function report(){
     if(pending)return;
-    const payload={type:'k9.report',build:'K9-TG-1.0.0',screen:innerWidth+'×'+innerHeight+' @'+devicePixelRatio,
+    const payload={type:'k9.report',build:'K9-TG-1.1.0',screen:innerWidth+'×'+innerHeight+' @'+devicePixelRatio,
       fps:window.K9.stats?.()?.fps ?? 0,error:last||'Ошибок JS не зарегистрировано'};
     if(!app)return status('Откройте игру кнопкой «Играть» в Telegram.');
     if(!app.initData){
