@@ -1,5 +1,6 @@
 'use strict';
 window.K9=(()=>{
+  const REPORT_URL = "https://kordon9-reports.lariska6373.workers.dev/api/report"; // K9_REPORT_CONFIG
   let app, last='', pending=false, timeout, locked=false;
   const landscape=matchMedia('(orientation: landscape)');
   const supported=v=>app && (!app.isVersionAtLeast || app.isVersionAtLeast(v));
@@ -50,23 +51,25 @@ window.K9=(()=>{
   async function report(){
     if(pending)return;
     const payload={type:'k9.report',build:'K9-TG-1.0.0',screen:innerWidth+'×'+innerHeight+' @'+devicePixelRatio,
-      fps:0,...window.K9.stats?.(),error:last||'Ошибок JS не зарегистрировано'};
+      fps:window.K9.stats?.()?.fps ?? 0,error:last||'Ошибок JS не зарегистрировано'};
     if(!app)return status('Откройте игру кнопкой «Играть» в Telegram.');
     if(!app.initData){
       if(!call('sendData',JSON.stringify(payload)))status('Не удалось передать отчёт боту.');
       return;
     }
+    const url=window.K9.reportURL;
+    if(!url)return status('Сервер отчётов ещё не подключён. Напишите боту через «Баг / Идея».');
     pending=true;
     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
     try{
-      const url=window.K9.reportURL || '/api/report';
       const r=await fetch(url,{method:'POST',credentials:'omit',redirect:'error',signal:ctrl.signal,
         headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:app.initData,report:payload})});
-      if(r.status===429)return status('Подождите две минуты между обращениями.');
+      if(r.status===401)return status('Откройте игру в Telegram заново и повторите отправку.');
+      if(r.status===429)return status('Слишком много отчётов. Попробуйте через минуту.');
       if(!r.ok||!(await r.json()).ok)throw Error();
       status('Отчёт доставлен. Спасибо!');
     }catch{status('Нет связи с сервером отчётов. Напишите боту через «Баг / Идея».')}
     finally{clearTimeout(timer);pending=false}
   }
-  return {init,full,record,report,reportURL:''}; // Для отдельного API укажите полный HTTPS URL /api/report.
+  return {init,full,record,report,reportURL:REPORT_URL};
 })();
